@@ -103,6 +103,27 @@ function miniProgress(e) {
 }
 
 /* ---------------- reading admission sheets ---------------- */
+/* The title rows above the table, e.g. "Analyst Level 1 (2026 B2 English Medium) - Dec 2026 Exam Summary",
+   become the card heading "ANALYST LEVEL 1 (2026 BATCH 02) - FINAL EXAMINATION – DECEMBER 2026".
+   Returns { title, level, heading } — heading is "" when the title doesn't give the level, batch and month. */
+function sheetTitleInfo(wb, name) {
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: "", raw: false, blankrows: false }).slice(0, 12);
+  const lines = rows.map(r => r.map(c => String(c).replace(/\s+/g, " ").trim()).filter(Boolean).join(" ")).filter(Boolean);
+  const title = lines.find(t => /level|exam/i.test(t) && !/chartered institute/i.test(t)) || "";
+  return { title, ...headingFromTitle(title) };
+}
+function headingFromTitle(t) {
+  const s = String(t || "");
+  const level = /application/i.test(s) ? "Application" : /advisory/i.test(s) ? "Advisory"
+    : /analyst\s*(level)?\s*(1|i|one)\b|\ban1\b/i.test(s) ? "Analyst 1" : /analyst\s*(level)?\s*(2|ii|two)\b|\ban2\b/i.test(s) ? "Analyst 2" : "";
+  const b = s.match(/(20\d\d)\s*[-–,]?\s*(?:b|batch)\s*[-.:]?\s*0*(\d{1,2})\b/i);
+  // the exam month is the month named after the batch part, e.g. "… ) - Dec 2026 Exam Summary"
+  const tail = b ? s.slice(s.indexOf(b[0]) + b[0].length) : s;
+  const m = tail.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*[-,]?\s*(20\d\d)\b/i);
+  if (!level || !b || !m) return { level, heading: "" };
+  const month = MONTHS.find(x => x.slice(0, 3).toLowerCase() === m[1].slice(0, 3).toLowerCase());
+  return { level, heading: `${LEVEL_TITLE[level]} (${b[1]} BATCH ${b[2].padStart(2, "0")}) - FINAL EXAMINATION – ${month.toUpperCase()} ${m[2]}` };
+}
 function admissionColumns(header) {
   const f = (re, not) => header.findIndex(h => re.test(h) && !(not && not.test(h)));
   let name = f(/name in full|full name|name_in_full/i);
@@ -173,8 +194,15 @@ async function importCandidates(file) {
   try {
     const r = parseCandidates(e, header, body);
     if (!e.indexPrefix || /\/E1\/$/.test(e.indexPrefix)) { const first = e.candidates.find(c => c.index)?.index; if (first) e.indexPrefix = first.replace(/[^/]+$/, ""); }
+    // the Excel's title gives the exam heading (in capitals); check it against this exam
+    const ti = sheetTitleInfo(wb, wb.SheetNames[0]);
+    if (ti.heading && ti.heading !== e.heading.trim() &&
+        (e.headingAuto || confirm(`The Excel title is:\n${ti.title}\n\nUse this as the heading on the admission cards?\n${ti.heading}\n\n(Now: ${e.heading})`))) {
+      e.heading = ti.heading; e.headingAuto = false; cardChanged(e);
+    }
     derive(); save(); renderEditor();
     toast(`${r.added} added · ${r.updated} updated · ${r.linked} linked to profiles · ${r.emails} with email${r.fromRecords ? ` (${r.fromRecords} from student records)` : ""}`);
+    if (ti.level && ti.level !== e.level) setTimeout(() => toast(`Check the level — the Excel title says ${LEVEL_TITLE[ti.level]}, this exam is ${LEVEL_TITLE[e.level]}`), 2600);
     if (typeof openAdmCheck === "function") setTimeout(() => openAdmCheck(e, { afterImport: true }), 350);
   } catch (err) { toast(err.message); }
 }
@@ -185,7 +213,8 @@ async function importAdmissionExcel(file) {
   const { header, body } = sheetRows(wb, wb.SheetNames[0]);
   const ci = admissionColumns(header);
   if (ci.name < 0) return toast("Could not find a Name column in that sheet");
-  const level = guessLevel(header, body, ci);
+  const ti = sheetTitleInfo(wb, wb.SheetNames[0]);
+  const level = ti.level || guessLevel(header, body, ci);
   const rows = body.filter(r => String(r[ci.name] || "").trim());
   const withEmail = ci.email >= 0 ? rows.filter(r => isEmail(String(r[ci.email]).replace(/\s+/g, ""))).length : 0;
   const L = x => String(x).trim().toLowerCase();
@@ -202,11 +231,12 @@ async function importAdmissionExcel(file) {
     </div>
     <div class="card form" style="margin-top:12px">
       <div class="field"><label>Level</label><select id="ixLevel">${LEVELS.map(l => `<option ${l === level ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-      <div class="field stack"><label>Exam heading</label><input class="inp" id="ixHead" value="${esc(defaultHeading(level))}"></div>
+      <div class="field stack"><label>Exam heading <span class="muted">· printed on every card</span></label><input class="inp" id="ixHead" value="${esc(ti.heading || defaultHeading(level))}"></div>
     </div>
+    ${ti.title ? `<div class="note" style="margin-top:8px">${ti.heading ? "Heading made from the Excel title" : "Couldn't read the batch and month from the Excel title — please check the heading"}: <b>${esc(ti.title)}</b></div>` : ""}
     <div class="actions" style="justify-content:flex-end"><button class="btn primary" id="ixGo">Create exam with ${rows.length} candidates</button></div>`);
   $("#sheet .typecards").onclick = ev => { const b = ev.target.closest("[data-t]"); if (!b) return; type = b.dataset.t; $$("#sheet .typecard").forEach(x => x.classList.toggle("on", x === b)); };
-  $("#ixLevel").onchange = ev => { $("#ixHead").value = defaultHeading(ev.target.value); };
+  $("#ixLevel").onchange = ev => { const lv = ev.target.value; $("#ixHead").value = ti.heading ? ti.heading.replace(LEVEL_TITLE[ti.level], LEVEL_TITLE[lv]) : defaultHeading(lv); };
   $("#ixGo").onclick = () => {
     const e = newExam(type), lv = $("#ixLevel").value;
     e.level = lv; e.subjects = makeSubjects(lv); e.heading = $("#ixHead").value.trim() || defaultHeading(lv); e.headingAuto = false;
@@ -329,8 +359,21 @@ function reviewUI(e) {
 }
 
 /* ================= EMAIL ================= */
-const DEFAULT_SUBJECT = "Admission Card – {exam}";
+const DEFAULT_SUBJECT = "Exam Admission Form – {exam}";
 const DEFAULT_BODY = `Dear {title} {name},
+
+Warm Greetings from CIT – Sri Lanka.
+
+Please find attached your Exam Admission Form.
+
+Kindly review the details carefully and ensure that you bring the admission card with you on the day of the examination.
+
+Please do not hesitate to contact us if you require any further clarification.
+
+We wish you all the very best for your Examination.`;
+/* the earlier default message and subject: exams still using them get the new ones automatically */
+const OLD_SUBJECT = "Admission Card – {exam}";
+const OLD_BODY = `Dear {title} {name},
 
 Please find attached your Admission Card and Signature Form for the {exam}.
 
@@ -348,7 +391,22 @@ function fillTemplate(t, e, c) {
   const tt = applied.map(s => `  • ${(s.code ? s.code + " " : "") + s.name} — ${fmtDate(s.date).replace(/<br>/g, " ") || "date to be announced"}, ${fmtTime(s.from)} to ${fmtTime(s.to)}${e.type === "external" ? " at " + (venueBy(s.venue)?.name || s.venue) : ""}`).join("\n");
   const v = { title: c.title || "", name: c.name, initials: c.initials || c.name, index: c.index, exam: e.heading.replace(/\s+/g, " "), level: e.level,
     subjects: applied.map(s => s.name).join(", "), timetable: tt || "  (none)", studentNo: c.sid || "", venue: e.type === "internal" ? (venueBy(e.place)?.name || "") : "" };
-  return t.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m).replace(/Dear\s+,/g, "Dear Candidate,").replace(/[ \t]{2,}/g, " ");
+  return t.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m).replace(/Dear\s+,/g, "Dear Student,").replace(/[ \t]{2,}/g, " ");
+}
+/* the full admission email for one student: subject, plain text and the designed HTML (admmail-core.js) */
+function admissionEmail(e, c) {
+  const text = fillTemplate(e.emailBody, e, c), subject = fillTemplate(e.emailSubject, e, c);
+  if (!window.AdmMail) return { subject, text, html: textToHtml(text) };
+  const applied = e.subjects.filter(s => c.status[s.id] === "X");
+  const v = e.type === "internal" ? (venueBy(e.place) || { name: e.place, address: "" }) : null;
+  const out = AdmMail.compose({
+    name: c.name, sid: c.sid, index: c.index, email: c.email, exam: e.heading.replace(/\s+/g, " "), level: e.level,
+    place: v, attestation: !!e.options?.attestation, fileName: cardFileName(c),
+    papers: applied.map(s => ({ code: s.code, name: s.name, date: fmtDate(s.date).replace(/<br>/g, " "),
+      time: s.from ? `${fmtTime(s.from)}${s.to ? " – " + fmtTime(s.to) : ""}` : "",
+      venue: e.type === "external" ? (venueBy(s.venue)?.name || s.venue || "") : "" })),
+  }, text);
+  return { subject, text: out.text, html: out.html };
 }
 function textToHtml(t) {
   return `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.55;color:#1c1c1e;max-width:620px">
@@ -382,7 +440,7 @@ function emlFile({ to, cc, subject, text, html, filename, pdfB64 }) {
 }
 /* prepare the email for the student without sending it (Outlook draft, or email-app link) */
 async function prepareEmail(e, c, mode) {
-  const text = fillTemplate(e.emailBody, e, c), subject = fillTemplate(e.emailSubject, e, c), filename = cardFileName(c), to = c.email.trim();
+  const { text, subject, html } = admissionEmail(e, c), filename = cardFileName(c), to = c.email.trim();
   const pdf = await cardPdfBlob(e, c);
   if (mode === "mailto") {
     download(filename, pdf);
@@ -390,7 +448,7 @@ async function prepareEmail(e, c, mode) {
     if (e.emailCc) q.set("cc", e.emailCc);
     setTimeout(() => { location.href = `mailto:${encodeURIComponent(to)}?${q.toString().replace(/\+/g, "%20")}`; }, 300);
   } else {
-    download(filename.replace(/\.pdf$/i, "") + " - email.eml", emlFile({ to, cc: e.emailCc, subject, text, html: textToHtml(text), filename, pdfB64: await blobToBase64(pdf) }));
+    download(filename.replace(/\.pdf$/i, "") + " - email.eml", emlFile({ to, cc: e.emailCc, subject, text, html, filename, pdfB64: await blobToBase64(pdf) }));
   }
   Object.assign(c, { state: "prepared", preparedAt: Date.now(), preparedMode: mode, error: "", outdated: false, sentTo: to, sentFile: filename });
   return { ok: true, mode };
@@ -398,11 +456,11 @@ async function prepareEmail(e, c, mode) {
 
 /* email ONE candidate their card (PDF named by student number). Used by "Send" on each box and by "Send all". */
 async function sendOne(e, c) {
-  const text = fillTemplate(e.emailBody, e, c), filename = cardFileName(c);
+  const { text, subject, html } = admissionEmail(e, c), filename = cardFileName(c);
   // office server renders the PDF itself; on the website the browser makes it and sends it along
   const attachment = SERVER.pdf ? { filename, html: cardPages(e, c).join("") } : { filename, base64: await blobToBase64(await cardPdfBlob(e, c)) };
   const r = await fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-    to: c.email.trim(), cc: e.emailCc || undefined, subject: fillTemplate(e.emailSubject, e, c), text, html: textToHtml(text), attachments: [attachment] }) });
+    to: c.email.trim(), cc: e.emailCc || undefined, subject, text, html, attachments: [attachment] }) });
   const j = await r.json().catch(() => ({ ok: false, error: r.statusText }));
   if (!r.ok || !j.ok) throw new Error(j.error || "Server error");
   Object.assign(c, { state: "sent", sentAt: Date.now(), error: "", outdated: false, sentMode: j.mode, sentTo: c.email.trim(), sentFile: filename });
@@ -412,7 +470,8 @@ async function sendOne(e, c) {
 /* Email step: one box per student (name, student no, email, their PDF, their own Send button) + Send all */
 async function openSend(e) {
   await checkServer();
-  e.emailSubject ||= DEFAULT_SUBJECT; e.emailBody ||= DEFAULT_BODY;
+  if (!e.emailSubject || e.emailSubject === OLD_SUBJECT) e.emailSubject = DEFAULT_SUBJECT;
+  if (!e.emailBody || e.emailBody.replace(/\r/g, "").trim() === OLD_BODY.trim()) e.emailBody = DEFAULT_BODY;
   let filter = "all", q = "";
   const canAuto = () => SERVER && SERVER.mode !== "none";
   const mode = () => sendMode();
@@ -469,7 +528,7 @@ async function openSend(e) {
           <div class="field stack"><label>Body <span class="muted">· {name} {title} {index} {exam} {level} {subjects} {timetable}</span></label><textarea id="mBody" rows="10">${esc(e.emailBody)}</textarea></div>
           <div class="field"><label>Copy to (CC)</label><input id="mCc" type="email" value="${esc(e.emailCc || "")}" placeholder="optional, e.g. exams office"></div>
         </div>
-        ${sample ? `<div class="mbox" style="margin-top:8px"><div class="mto">Preview for ${esc(sample.name)} · To: ${esc(sample.email || "—")}<br>Subject: <b>${esc(fillTemplate(e.emailSubject, e, sample))}</b><br>Attachment: 📎 ${esc(cardFileName(sample))}</div><pre>${esc(fillTemplate(e.emailBody, e, sample))}</pre></div>` : ""}
+        ${sample ? `<div class="mbox" style="margin-top:8px"><div class="mto">Preview for ${esc(sample.name)} · To: ${esc(sample.email || "—")}<br>Subject: <b>${esc(fillTemplate(e.emailSubject, e, sample))}</b><br>Attachment: 📎 ${esc(cardFileName(sample))}</div><iframe class="mframe" title="Email preview" style="width:100%;height:760px;border:0;border-radius:10px;background:#eef2f7" srcdoc="${esc(`<!doctype html><meta charset="utf-8"><body style="margin:0">${admissionEmail(e, sample).html}</body>`)}"></iframe></div>` : ""}
       </details>
       <div class="sbtools">
         <div class="seg" id="sSeg">${[["all", "All", e.candidates.length], ["ready", "Ready", ready.length], ["todo", "Not approved", waiting], ["sent", "Done", sent + prepared], ["failed", "Failed", failed]].map(([k, t, n]) => `<button data-f="${k}" class="${k === filter ? "on" : ""}">${t} <span class="muted">${n}</span></button>`).join("")}</div>
