@@ -7,7 +7,6 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // "No. 484, Havelock Road,\nColombo 06." → "No. 484, Havelock Road, Colombo 06."
   const oneLine = a => String(a || "").split(/\n+/).map(x => x.trim().replace(/,+$/, "")).filter(Boolean).join(", ");
-  const LOGO ="https://citsl.lk/assets/new/images/logo-full.png";
 
   /* data: { name, title, sid, index, email, exam, level, place:{name,address}|null, attestation:bool,
              papers:[{code,name,date,time,venue}], fileName }
@@ -36,8 +35,10 @@
               </tr>`;
     }).join("");
 
-    const tip = (n, t) => `<tr><td width="30" valign="top" style="padding:0 0 10px"><div style="${F}width:22px;height:22px;line-height:22px;border-radius:11px;background-color:${BLUE};color:#ffffff;font-size:12px;font-weight:bold;text-align:center">${n}</div></td>
-            <td style="${F}font-size:14px;line-height:21px;color:${INK};padding:1px 0 10px">${t}</td></tr>`;
+    // number and text share one font size and line height, so they line up in every mail app (no round badges:
+    // Outlook ignores border-radius and drew squares)
+    const tip = (n, t) => `<tr><td width="26" valign="top" style="${F}font-size:14px;line-height:21px;color:${BLUE};font-weight:bold;padding:0 0 9px">${n}.</td>
+            <td valign="top" style="${F}font-size:14px;line-height:21px;color:${INK};padding:0 0 9px">${t}</td></tr>`;
     const tips = [
       `Bring this <b>Admission Card</b> to <b>every paper</b>${data.attestation ? ", with the <b>attestation completed</b>" : ""}.`,
       `Carry your <b>NIC</b> and <b>Student ID</b> &mdash; both are compulsory.`,
@@ -53,13 +54,8 @@
   <tr><td align="center" style="padding:20px 8px">
     <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid ${LINE};border-radius:12px">
 
-      <!-- logo -->
-      <tr><td align="center" style="padding:20px 24px 16px;background-color:#ffffff;border-radius:12px 12px 0 0">
-        <img src="${LOGO}" width="190" alt="Chartered Institute of Taxation of Sri Lanka" style="${F}display:block;width:190px;max-width:70%;height:auto;border:0;color:${NAVY};font-size:14px;font-weight:bold">
-      </td></tr>
-
       <!-- header -->
-      <tr><td style="background-color:${BLUE};padding:24px 24px 20px">
+      <tr><td style="background-color:${BLUE};padding:24px 24px 20px;border-radius:12px 12px 0 0">
         <div style="${F}font-size:11px;letter-spacing:2px;color:#c7d7f5;font-weight:bold">CHARTERED INSTITUTE OF TAXATION OF SRI LANKA</div>
         <div style="${F}font-size:24px;line-height:30px;color:#ffffff;font-weight:bold;margin-top:8px">Examination Admission</div>
         <div style="${F}font-size:14px;line-height:20px;color:#dbe6fb;margin-top:4px">${esc(data.exam)}</div>
