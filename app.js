@@ -78,8 +78,15 @@ const chipFor = s => ({ Pass: "green", Completed: "green", Fail: "red", Referred
 const DEFAULT_VENUES = [
   { code: "CIT", name: "Chartered Institute of Taxation of Sri Lanka", address: "No. 484, Havelock Road,\nColombo 06." },
   { code: "UOC", name: "University of Colombo (UOC)", address: "Faculty of Graduate Studies\nExam Hall (5th Floor)\nNo. 35/30, Prof. Stanley Wijesundara Mawatha,\nColombo 07." },
-  { code: "USJP", name: "University of Sri Jayewardenepura (USJP)", address: "Faculty of Management Studies & Commerce\nUniversity of Sri Jayewardenepura\nGangodawila,\nNugegoda\nExam Hall – E 524\n(5th Floor – New Building)" },
+  { code: "USJP", name: "University of Sri Jayewardenepura (USJP)", address: "Faculty of Management Studies & Commerce\nUniversity of Sri Jayewardenepura\nGangodawila,\nNugegoda\n\nExam Hall – E 524\n(5th Floor – New Building)" },
 ];
+/* the USJP address used to be only "Gangodawila, Nugegoda." — a saved copy still holding that (spacing or full stops
+   aside), or the first full version without the blank line, gets the full address with the exam hall */
+function fixVenues(db) {
+  const v = (db.venues || []).find(x => x.code === "USJP"), full = DEFAULT_VENUES.find(x => x.code === "USJP").address;
+  const key = t => String(t || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (v && (key(v.address) === "gangodawilanugegoda" || key(v.address) === key(full))) v.address = full;
+}
 
 /* ---------------- store ---------------- */
 const KEY = "cit-hub-db-v1";
@@ -158,9 +165,7 @@ async function load() {
   // venues added to the built-in list later (e.g. USJP) also appear for people who already use the app
   DB.settings ||= {}; DB.settings.venuesAdded ||= [];
   for (const v of DEFAULT_VENUES) if (!DB.venues.some(x => x.code === v.code) && !DB.settings.venuesAdded.includes(v.code)) { DB.venues.push(structuredClone(v)); DB.settings.venuesAdded.push(v.code); }
-  // the USJP address was only "Gangodawila, Nugegoda." — saved copies still holding it get the full one with the exam hall
-  const usjp = DB.venues.find(v => v.code === "USJP");
-  if (usjp && usjp.address.replace(/\r/g, "").trim() === "Gangodawila,\nNugegoda.") usjp.address = DEFAULT_VENUES.find(v => v.code === "USJP").address;
+  fixVenues(DB);
   DB.settings ||= { supervisor: "", pin: "" };
   DB.exams.forEach(e => e.candidates.forEach(c => { c.state ||= "draft"; }));
   normalizeStudents(DB.students);
@@ -1050,7 +1055,7 @@ $("#restoreIn").onchange = async e => {
     const d = JSON.parse(await f.text()); if (!Array.isArray(d.students)) throw 0;
     if (!confirm(`Replace current data with ${d.students.length} students from this backup?`)) return;
     DB = { students: normalizeStudents(d.students), exams: d.exams || [], venues: d.venues || structuredClone(DEFAULT_VENUES), imports: d.imports || [], settings: d.settings || { supervisor: "", pin: "" }, members: d.members || DB.members, resultMails: d.resultMails || DB.resultMails || [] };
-    derive(); save(); renderData(); toast("Backup restored");
+    fixVenues(DB); derive(); save(); renderData(); toast("Backup restored");
   } catch { toast("That file is not a Student Hub backup"); }
 };
 $("#reset").onclick = () => {
