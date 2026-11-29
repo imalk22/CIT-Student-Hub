@@ -366,11 +366,13 @@ Warm Greetings from CIT – Sri Lanka.
 
 Please find attached your Exam Admission Form.
 
-Kindly review the details carefully and ensure that you bring the admission card with you on the day of the examination.
+Kindly review the details carefully and ensure that you bring the admission form with you on the day of the examination.
 
 Please do not hesitate to contact us if you require any further clarification.
 
 We wish you all the very best for your Examination.`;
+/* the earlier default message (before "admission card" became "admission form") */
+const PREV_BODY = DEFAULT_BODY.replace("admission form", "admission card");
 /* the earlier default message and subject: exams still using them get the new ones automatically */
 const OLD_SUBJECT = "Admission Card – {exam}";
 const OLD_BODY = `Dear {title} {name},
@@ -471,7 +473,7 @@ async function sendOne(e, c) {
 async function openSend(e) {
   await checkServer();
   if (!e.emailSubject || e.emailSubject === OLD_SUBJECT) e.emailSubject = DEFAULT_SUBJECT;
-  if (!e.emailBody || e.emailBody.replace(/\r/g, "").trim() === OLD_BODY.trim()) e.emailBody = DEFAULT_BODY;
+  if (!e.emailBody || [OLD_BODY, PREV_BODY].some(b => e.emailBody.replace(/\r/g, "").trim() === b.trim())) e.emailBody = DEFAULT_BODY;
   let filter = "all", q = "";
   const canAuto = () => SERVER && SERVER.mode !== "none";
   const mode = () => sendMode();
