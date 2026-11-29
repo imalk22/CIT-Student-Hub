@@ -38,8 +38,8 @@
     const tip = (n, t) => `<tr><td width="26" valign="top" style="${F}font-size:14px;line-height:21px;color:${BLUE};font-weight:bold;padding:0 0 9px">${n}.</td>
             <td valign="top" style="${F}font-size:14px;line-height:21px;color:${INK};padding:0 0 9px">${t}</td></tr>`;
     const tips = [
-      `Bring this <b>Admission Card</b> to <b>every paper</b>${data.attestation ? ", with the <b>attestation completed</b>" : ""}.`,
-      `Carry your <b>NIC</b> and <b>Student ID</b> &mdash; both are compulsory.`,
+      `Bring this <b>Admission Form</b> to the Exam hall${data.attestation ? " with the <b>attestation completed</b>" : ""}.`,
+      `Bring your <b>NIC</b> and <b>Student ID</b> &mdash; both are compulsory.`,
       `Arrive at the exam venue at least <b>30 minutes</b> before the start time.`,
       `Mobile phones, smartwatches and other electronic devices are <b>not allowed</b> in the examination hall.`,
     ].map((t, i) => tip(i + 1, t)).join("");
@@ -72,7 +72,7 @@
           <tr><td style="background-color:#fff8e6;border:1px solid #f1d58a;border-radius:8px;padding:12px 14px">
             <div style="${F}font-size:11px;letter-spacing:1px;color:#8a6a10;font-weight:bold">ATTACHED</div>
             <div style="${F}font-size:14px;line-height:20px;color:${INK};font-weight:bold;margin-top:3px">&#128206; ${esc(data.fileName || "Admission Card.pdf")}</div>
-            <div style="${F}font-size:12px;line-height:18px;color:${MUTED};margin-top:2px">Admission Card and Signature Form &mdash; please print it and keep it safe.</div>
+            <div style="${F}font-size:12px;line-height:18px;color:${MUTED};margin-top:2px">Admission Card and Signature Form &mdash; <i>Please print this PDF Admission Form and bring it${data.attestation ? " (with the attestation)" : ""} to the examination hall</i></div>
           </td></tr>
         </table>
       </td></tr>
@@ -111,7 +111,7 @@
       <tr><td style="padding:20px 24px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr><td style="background-color:#f0f5ff;border:1px solid #d6e3fb;border-radius:10px;padding:16px 16px 6px">
-            <div style="${F}font-size:12px;letter-spacing:1.5px;color:${BLUE};font-weight:bold;margin-bottom:12px">ON THE DAY OF THE EXAMINATION</div>
+            <div style="${F}font-size:12px;letter-spacing:1.5px;color:${BLUE};font-weight:bold;margin-bottom:12px">ON THE FIRST DAY OF THE EXAMINATION</div>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${tips}</table>
           </td></tr>
         </table>
@@ -126,7 +126,6 @@
       <tr><td style="padding:20px 24px 26px">
         <div style="${F}font-size:14px;line-height:22px;color:${INK}">Best regards,</div>
         <div style="${F}font-size:15px;line-height:22px;color:${BLUE};font-weight:bold;margin-top:10px">Examinations Division</div>
-        <div style="${F}font-size:13px;line-height:20px;color:${MUTED}">Chartered Institute of Taxation of Sri Lanka</div>
       </td></tr>
 
       <!-- footer -->
@@ -140,20 +139,22 @@
 </table>`;
 
     // plain text — same order as the HTML
-    const text = [greet, ...before, "",
-      `Attached: ${data.fileName || "Admission Card.pdf"} (Admission Card and Signature Form)`, "",
+    const text = [...[greet, ...before].filter(Boolean).flatMap(p => [p, ""]),
+      `Attached: ${data.fileName || "Admission Card.pdf"} (Admission Card and Signature Form)`,
+      `Please print this PDF Admission Form and bring it${data.attestation ? " (with the attestation)" : ""} to the examination hall.`, "",
       `Student No: ${data.sid || "—"}`, `Index No:   ${data.index || "—"}`,
       ...(data.place && data.place.name ? ["Place of examination:", `  ${data.place.name}`, ...String(data.place.address || "").split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => "  " + x)] : []), "",
       "YOUR EXAMINATION TIMETABLE",
       ...(data.papers.length ? data.papers.map(p => `  ${p.code ? p.code + "  " : ""}${p.name} — ${p.date || "date to be announced"}${p.time ? ", " + p.time : ""}${p.venue ? " (" + p.venue + ")" : ""}`) : ["  No papers applied."]), "",
-      "ON THE DAY OF THE EXAMINATION",
-      `  1. Bring this Admission Card to every paper${data.attestation ? ", with the attestation completed" : ""}.`,
-      "  2. Carry your NIC and Student ID — both are compulsory.",
+      "ON THE FIRST DAY OF THE EXAMINATION",
+      `  1. Bring this Admission Form to the Exam hall${data.attestation ? " with the attestation completed" : ""}.`,
+      "  2. Bring your NIC and Student ID — both are compulsory.",
       "  3. Arrive at the exam venue at least 30 minutes before the start time.",
       "  4. Mobile phones, smartwatches and other electronic devices are not allowed in the examination hall.", "",
       ...after.flatMap(p => [p, ""]),
-      "Best regards,", "Examinations Division", "Chartered Institute of Taxation of Sri Lanka",
-      "No. 484, Havelock Road, Colombo 06 · Tel: 011 205 5201 · www.citsl.lk"].join("\n").replace(/\n{3,}/g, "\n\n");
+      "Best regards,", "Examinations Division", "",
+      "Chartered Institute of Taxation of Sri Lanka · No. 484, Havelock Road, Colombo 06",
+      "Tel: 011 205 5201 · 077 088 4927 · www.citsl.lk"].join("\n").replace(/\n{3,}/g, "\n\n");
     return { html, text };
   }
 
