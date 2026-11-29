@@ -5,8 +5,6 @@
 (function (root) {
   "use strict";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  // "No. 484, Havelock Road,\nColombo 06." → "No. 484, Havelock Road, Colombo 06."
-  const oneLine = a => String(a || "").split(/\n+/).map(x => x.trim().replace(/,+$/, "")).filter(Boolean).join(", ");
 
   /* data: { name, title, sid, index, email, exam, level, place:{name,address}|null, attestation:bool,
              papers:[{code,name,date,time,venue}], fileName }
@@ -92,7 +90,7 @@
           <tr><td style="background-color:#f5f7fb;border-left:4px solid ${BLUE};padding:11px 12px">
             <div style="${F}font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold">PLACE OF EXAMINATION</div>
             <div style="${F}font-size:15px;color:${INK};font-weight:bold;margin-top:4px">${esc(data.place.name)}</div>
-            ${data.place.address ? `<div style="${F}font-size:13px;line-height:19px;color:${MUTED};margin-top:2px">${esc(oneLine(data.place.address))}</div>` : ""}
+            ${data.place.address ? `<div style="${F}font-size:13px;line-height:19px;color:${MUTED};margin-top:2px">${data.place.address.replace(/\r/g, "").split(/\n+/).map(x => esc(x.trim())).filter(Boolean).join("<br>")}</div>` : ""}
           </td></tr>
         </table>
       </td></tr>` : ""}
@@ -146,7 +144,7 @@
     const text = [greet, ...before, "",
       `Attached: ${data.fileName || "Admission Card.pdf"} (Admission Card and Signature Form)`, "",
       `Student No: ${data.sid || "—"}`, `Index No:   ${data.index || "—"}`,
-      ...(data.place && data.place.name ? [`Place of examination: ${data.place.name}${data.place.address ? ", " + oneLine(data.place.address) : ""}`] : []), "",
+      ...(data.place && data.place.name ? ["Place of examination:", `  ${data.place.name}`, ...String(data.place.address || "").split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => "  " + x)] : []), "",
       "YOUR EXAMINATION TIMETABLE",
       ...(data.papers.length ? data.papers.map(p => `  ${p.code ? p.code + "  " : ""}${p.name} — ${p.date || "date to be announced"}${p.time ? ", " + p.time : ""}${p.venue ? " (" + p.venue + ")" : ""}`) : ["  No papers applied."]), "",
       "ON THE DAY OF THE EXAMINATION",
