@@ -133,7 +133,6 @@
       <tr><td style="background-color:#f5f7fb;border-top:1px solid ${LINE};padding:14px 24px;border-radius:0 0 12px 12px">
         <div style="${F}font-size:12px;line-height:18px;color:${MUTED}">Chartered Institute of Taxation of Sri Lanka · No. 484, Havelock Road, Colombo 06</div>
         <div style="${F}font-size:12px;line-height:18px;color:${MUTED}">Tel: 011 205 5201 · 077 088 4927 · <a href="https://www.citsl.lk" style="color:${BLUE};text-decoration:none">www.citsl.lk</a></div>
-        <div style="${F}font-size:11px;line-height:17px;color:#9ca3af;margin-top:4px">This email was sent to ${esc(data.email || "you")} with your personal admission card.</div>
       </td></tr>
 
     </table>
