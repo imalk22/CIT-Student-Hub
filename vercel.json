@@ -5,18 +5,66 @@
   "buildCommand": "",
   "cleanUrls": false,
   "rewrites": [
-    { "source": "/xero/:action", "destination": "/api/xero/:action" },
-    { "source": "/api/mail-check", "destination": "/api/health?check=1" },
-    { "source": "/api/test-email", "destination": "/api/send?test=1" }
+    {
+      "source": "/xero/:action",
+      "destination": "/api/xero/:action"
+    },
+    {
+      "source": "/api/mail-check",
+      "destination": "/api/health?check=1"
+    },
+    {
+      "source": "/api/test-email",
+      "destination": "/api/send?test=1"
+    }
   ],
   "functions": {
-    "api/**/*.js": { "maxDuration": 60 }
+    "api/**/*.js": {
+      "maxDuration": 60
+    }
   },
   "crons": [
-    { "path": "/api/xero/cron", "schedule": "17 3 * * *" }
+    {
+      "path": "/api/xero/cron",
+      "schedule": "17 3 * * *"
+    }
   ],
   "headers": [
-    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
-    { "source": "/data.json", "headers": [{ "key": "Cache-Control", "value": "private, no-store" }] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/data.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(js|css|html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
   ]
 }
