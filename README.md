@@ -205,6 +205,14 @@ In the **Exam results** tab (sidebar, or **Results** in the bottom bar), drop th
 - If a student has no email in the Excel, the email saved in their record is used and marked "from student records".
 - Each list is kept under **Email exam results**, so you can come back and see who has been done.
 
+## Transcripts (exam results letters with marks)
+
+In **Exam results**, open a result list and click **Transcripts**.
+- **Set per exam:** the letter date, exam name (e.g. `ANALYST LEVEL II EXAMINATION`), exam month (`AUGUST 2026`), the "held in" text (`August - 2026`), and the level name used in the congratulation line. The venue, pass-mark note, notice and signature can be changed under **More wording**. The CIT logo is printed at the top; you can switch it off for printing on letterhead.
+- **Each transcript** is one A4 page that follows the CIT result sheet structure: Times New Roman; Date, Reg. No. and Student Name; the EXAMINATION RESULTS heading; Index No and Overall Result; a table of Subject Code, Description, Marks (100%) and Subject Status; the pass-mark note; a congratulation line for completed students; the re-evaluation notice; and the signature of the CEO.
+- **Download all** gives one ZIP with a separate PDF per student (or separate files), named like `2025-01-3428 - Transcript.pdf`.
+- **Emailing:** each student can be emailed their own transcript PDF the same ways as the other emails: **Open in Outlook**, **Email app link**, or **Send automatically**.
+
 ## Membership repayment emails
 
 In **Members**, click **Email reminders**, or **Repayment email** on a member's page. Every member who owes gets their own statement email:

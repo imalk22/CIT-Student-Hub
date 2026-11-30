@@ -74,7 +74,7 @@ function openResultMails(batch) {
     const qq = norm(q);
     const list = batch.rows.filter(r => (filter === "all" || (filter === "done" ? (r.state === "sent" || r.state === "prepared") : filter === "nomail" ? !RM.isEmail(r.email) : RM.outcome(r) === filter))
       && (!qq || norm(r.name + " " + r.sid + " " + r.index + " " + r.email).includes(qq)));
-    $("#sheet").innerHTML = `<div class="grab"></div><div class="bar-top"><div><b style="font-size:17px">Email exam results</b><div class="muted">${esc(batch.title)} · ${esc(batch.file)}</div></div>${closeBtn}</div>
+    $("#sheet").innerHTML = `<div class="grab"></div><div class="bar-top"><div><b style="font-size:17px">Email exam results</b><div class="muted">${esc(batch.title)} · ${esc(batch.file)}</div></div><span style="display:flex;gap:8px;align-items:center"><button class="btn small primary" id="rTr"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>Transcripts</button>${closeBtn}</span></div>
       <div class="acsum">
         <div><b>${batch.rows.length}</b><span>students</span></div>
         <div class="ok"><b>${c.completed}</b><span>completed</span></div>
@@ -112,6 +112,7 @@ function openResultMails(batch) {
     $("#rQ").oninput = ev => { q = ev.target.value; const pos = ev.target.selectionStart; redraw(); const i = $("#rQ"); i.focus(); i.setSelectionRange(pos, pos); };
     $("#rDel").onclick = () => { if (!confirm(`Delete this results email list (${batch.rows.length} students)? The Excel itself isn't affected.`)) return; DB.resultMails = DB.resultMails.filter(x => x !== batch); save(); closeSheet(); renderResultBatches(); };
     $("#rAll").onclick = () => runAll();
+    $("#rTr").onclick = () => openTranscripts(batch);
     $$("#rGrid .rbox").forEach(el => el.onclick = ev => {
       const btn = ev.target.closest("[data-a]"); if (!btn) return;
       const r = batch.rows.find(x => x.id === el.dataset.r); if (!r) return;
