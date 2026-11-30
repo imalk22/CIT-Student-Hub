@@ -632,3 +632,31 @@ span.fromrec{display:inline}
 .rc-chips .chip{font-size:11.5px}
 @media (max-width:560px){.resgrid{grid-template-columns:1fr}}
 @media (max-width:420px){.tabbar{gap:0;padding:4px}.tabbar button{padding:6px 6px 5px;font-size:9.5px}}
+
+/* ---------- students per subject (exam editor) ---------- */
+.subjcount{padding:14px 16px!important}
+.subjcount.empty-sc{padding:16px!important}
+.sc-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.sc-kpis>div{background:var(--fill2);border-radius:12px;padding:10px 12px}
+.sc-kpis b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.sc-kpis span{font-size:12px;color:var(--muted)}
+.sctab{width:100%;border-collapse:collapse;font-size:14px}
+.sctab th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line)}
+.sctab td{padding:10px 8px;border-bottom:.5px solid var(--line);vertical-align:middle}
+.sctab tr:last-child td{border-bottom:0}
+.sctab .r{text-align:right;font-variant-numeric:tabular-nums}
+.sctab .nw{white-space:nowrap;color:var(--muted);font-size:13px}
+.sc-code{display:inline-block;min-width:58px;font-size:12px;font-weight:700;color:var(--blue);margin-right:6px}
+.sctab td.sit{white-space:nowrap}
+.sctab td.sit b{font-size:17px;display:inline-block;min-width:34px}
+.sc-bar{display:inline-block;width:110px;height:8px;border-radius:99px;background:var(--fill);overflow:hidden;vertical-align:middle;margin-right:10px}
+.sc-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.sc-slots{margin-top:14px}
+.sc-slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:6px}
+.sc-slot{background:var(--fill2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:1px}
+.sc-slot b{font-size:20px;font-variant-numeric:tabular-nums}
+.sc-slot span{font-size:13px;font-weight:600}
+.sc-slot small{font-size:11.5px;color:var(--muted)}
+@media (max-width:640px){.sc-bar{display:none}.sc-code{display:block;margin:0 0 2px}.sc-kpis b{font-size:18px}.sctab th:nth-child(2),.sctab td:nth-child(2){display:none}}
+.sc-scroll{overflow-x:auto}
+@media (max-width:640px){.sctab{font-size:13px}.sctab th,.sctab td{padding:8px 5px}.sctab th:last-child,.sctab td:last-child{display:none}.sctab td.sit b{min-width:0;font-size:16px}}
