@@ -205,6 +205,16 @@ In the **Exam results** tab (sidebar, or **Results** in the bottom bar), drop th
 - If a student has no email in the Excel, the email saved in their record is used and marked "from student records".
 - Each list is kept under **Email exam results**, so you can come back and see who has been done.
 
+## Membership repayment emails
+
+In **Members**, click **Email reminders**, or **Repayment email** on a member's page. Every member who owes gets their own statement email:
+- **Amounts from:** choose **Xero invoices** (each unpaid invoice with its due date, with overdue ones in red) or the **Membership fee report** (each unpaid year with the fee and what was paid).
+- **The email shows:** membership number and type, the outstanding items, the **total outstanding**, and **how to pay** (online at citsl.lk/payment, or by bank to Commercial Bank, Dehiwala, A/C 1580006485, with the membership number as the reference).
+- **Message wording & payment details** lets you edit the subject, message, bank details and signature.
+- **Filters:** All owing, Not reminded, Reminded in the last 30 days, Suspended, Terminated and No email. **View email** shows a preview.
+- **Sending:** the same options as the other emails: **Open in Outlook** (you press Send), **Email app link**, or **Send automatically**. **Send all** skips members reminded in the last 30 days.
+- **Several email addresses:** if a member has more than one, the first is used as To and the second as Cc.
+
 ## Data that always shows (`data-files` folder)
 
 The Excel files in `student-hub/data-files/` load automatically every time the app opens, in any browser on this computer: the membership fee report, members' details, last renewal year, the fellow↔associate list, the registration masters and the student renewals.
