@@ -32,10 +32,9 @@
       signOrg: "Chartered Institute of Taxation of Sri Lanka",
       layout: "letterhead",   // "letterhead" = printed on CIT letterhead paper (no logo); "plain" = plain page
       letterhead: false,      // CIT logo at the top (plain page only)
-      topMm: 30,              // letterhead: where the Date line starts
-      headMm: 62,             // letterhead: the heading starts below the printed logo block (ends ~57 mm)
-      bottomMm: 36,           // letterhead: keep clear of the printed footer (starts ~268 mm)
-      v: 2,
+      topMm: 60,              // letterhead: the Date block starts just below the printed logo block (ends ~57 mm)
+      bottomMm: 34,           // letterhead: keep clear of the printed footer (starts ~268 mm)
+      v: 3,
     };
   }
 
@@ -51,26 +50,24 @@
     const v = { levelName: P.levelName, name: row.name, index: row.index, studentNo: row.sid };
     const F = "font-family:'Times New Roman',Times,serif;";
     const lh = P.layout !== "plain", many = row.results.length > 5;
-    const base = 12, headPt = 15, gap = lh ? 8 : 9;
+    const base = lh ? 11.5 : 12, headPt = lh ? 13.5 : 15, gap = lh ? 6 : 9;
     const cellPt = many ? base - 1 : base - (lh ? 0.5 : 0);
     const cell = `border:1px solid #000;padding:${many || lh ? "2px" : "3px"} 6px;font-size:${cellPt}pt;line-height:1.18;vertical-align:middle;`;
-    const top = +P.topMm || 30, head = +P.headMm || 62, bottom = +P.bottomMm || 36;
+    const top = +P.topMm || 60, bottom = +P.bottomMm || 34;
     const pad = lh ? `${top}mm 18mm ${bottom}mm 20mm` : `${P.letterhead ? "9mm" : "25.4mm"} 25.4mm 10mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
-    // letterhead: Date / Reg. No. / Name / Dear sit at the top left beside the printed logo, then the heading starts below it
-    const topBlock = `<div style="${lh ? `max-width:104mm;min-height:${Math.max(0, head - top)}mm;` : ""}">
-    <div>Date:&nbsp; ${esc(longDate(P.date))}</div>
-    <div style="margin-top:${lh ? 6 : 8}pt"><b>Reg. No.:&nbsp; ${esc(row.sid || "")}</b></div>
-    <div style="margin-top:${lh ? 3 : 4}pt">Student Name:&nbsp; ${esc(row.name || "")}</div>
-    <div style="margin-top:${lh ? 8 : 10}pt">Dear Candidate,</div>
-  </div>`;
+    // like the printed CIT letters: Date / Reg. No. / Name under the logo on the left, colons lined up, then Dear Candidate
+    const row3 = (k, val, bold) => `<tr><td style="padding:0 6px 1px 0;white-space:nowrap;vertical-align:top">${bold ? "<b>" + k + "</b>" : k}</td><td style="padding:0 6px 1px 0;vertical-align:top">${bold ? "<b>:</b>" : ":"}</td><td style="padding:0 0 1px;vertical-align:top">${bold ? "<b>" + esc(val) + "</b>" : esc(val)}</td></tr>`;
+    const topBlock = `<table style="border-collapse:collapse;${F}font-size:${base}pt;line-height:1.3">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "", true)}${row3("Student Name", row.name || "")}</table>
+  <div style="margin-top:${lh ? 9 : 10}pt">Dear Candidate,</div>`;
+    const ul = lh ? "text-decoration:underline;text-underline-offset:2px;" : "";
     return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:${base}pt;line-height:${lh ? 1.26 : 1.28}">
   ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
   ${topBlock}
-  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;margin-top:${lh ? 2 : 10}pt">EXAMINATION RESULTS</div>
-  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22">${esc(P.examName)}</div>
-  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22">${esc(P.examMonth)}</div>
-  <div style="text-align:center;font-weight:bold;margin-top:${gap}pt">Index No: ${esc(row.index || "")}</div>
+  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;margin-top:${lh ? 9 : 10}pt;${ul}">EXAMINATION RESULTS</div>
+  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;${ul}">${esc(P.examName)}</div>
+  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;${ul}">${esc(P.examMonth)}</div>
+  <div style="text-align:center;font-weight:bold;margin-top:${gap}pt;${ul}">Index No: ${esc(row.index || "")}</div>
   <div style="text-align:center;font-weight:bold;margin-top:2pt">Overall Result: ${esc(overallText(row))}</div>
   <div style="text-align:justify;margin-top:${gap + 1}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
   <div style="text-align:justify;margin-top:${lh ? 4 : 6}pt">The results are stated against the respective subjects.</div>
