@@ -15,13 +15,8 @@ const trPages = (batch, r) => [TR.page(batch, r, trSettings(batch))];
 const trPdf = (batch, r) => pagesToPdf(trPages(batch, r));
 
 function trMail(batch, r, pdfB64) {
-  const S = trSettings(batch);
-  const subject = `Your examination results transcript – ${S.examName} ${S.examMonth}`.replace(/\s+/g, " ").trim();
-  const text = `Dear ${r.name},\n\nPlease find attached your examination results transcript for the ${S.examName.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} held in ${S.heldIn}.\n\nYours faithfully,\n${S.signName}\n${S.signTitle}\n${S.signOrg}`;
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1f2937;max-width:600px">
-    <p>Dear ${esc(r.name)},</p><p>Please find attached your examination results transcript for the <b>${esc(S.examName)} – ${esc(S.examMonth)}</b> examination held in ${esc(S.heldIn)}.</p>
-    <p style="margin-top:20px">Yours faithfully,<br><b style="color:#0b4aa2">${esc(S.signName)}</b><br>${esc(S.signTitle)}<br><span style="color:#6b7280">${esc(S.signOrg)}</span></p></div>`;
-  return { to: String(r.email || "").trim(), cc: batch.cc || undefined, subject, text, html, filename: TR.fileName(r), pdfB64 };
+  const m = TR.email(batch, r, trSettings(batch));
+  return { ...m, to: String(r.email || "").trim(), cc: batch.cc || undefined, pdfB64 };
 }
 async function deliverTranscript(batch, r, mode) {
   const pdf = await trPdf(batch, r), filename = TR.fileName(r);
@@ -92,7 +87,9 @@ function openTranscripts(batch) {
       </div>
       <div class="sendhow" style="margin-top:12px"><small class="k" style="margin:0 0 6px">How to email</small>
         <div class="seg" id="tMode">${Object.entries(SEND_MODES).map(([kk, [t]]) => `<button data-m="${kk}" class="${kk === mode() ? "on" : ""}" ${kk === "auto" && !canAuto() ? "disabled" : ""}>${t}${kk === "auto" && !canAuto() ? " · not set up" : ""}</button>`).join("")}</div>
-        <div class="muted" style="font-size:13px;margin-top:6px">Each student gets a short email with their transcript PDF attached.</div></div>
+        <div class="muted" style="font-size:13px;margin-top:6px">${mode() === "outlook" ? "<b>The PDF is attached for you.</b> Each student gets a ready email (designed, with their transcript PDF attached). Open the downloaded email file — Outlook shows it ready to send — and press Send. Works with the classic Outlook desktop app."
+          : mode() === "mailto" ? `<span class="danger"><b>An email link can't attach files</b></span> — this is a browser limit. The PDF downloads and you drag it into the email yourself. To have the PDF attached automatically, choose <b>Open in Outlook</b>${canAuto() ? " or <b>Send automatically</b>" : ""}.`
+          : "<b>The PDF is attached for you</b> and the email is sent straight away from the Microsoft 365 mailbox."}</div></div>
       <div class="sbtools">
         <div class="seg" id="tSeg">${[["all", "All", batch.rows.length], ["completed", "Completed", k.completed], ["referred", "Referred / Fail", k.referred], ["absent", "Absent", k.absent], ["todo", "Not emailed", todo], ["done", "Emailed", done]].map(([kk, t, n]) => `<button data-f="${kk}" class="${kk === filter ? "on" : ""}">${t} <span class="muted">${n}</span></button>`).join("")}</div>
         <div class="search dsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tQ" type="search" placeholder="Search name, student no, index or email" value="${esc(q)}"></div>
@@ -140,7 +137,7 @@ function openTranscripts(batch) {
     try {
       const how = await deliverTranscript(batch, r, mode());
       r.tr = { at: Date.now(), mode: how };
-      if (single) toast(how === "outlook" ? `Outlook email for ${r.name} downloaded — open it and press Send` : how === "mailto" ? `Email app opened for ${r.name} — attach the downloaded PDF` : `Transcript sent to ${r.name}`);
+      if (single) toast(how === "outlook" ? `Outlook email for ${r.name} downloaded (PDF attached) — open it and press Send` : how === "mailto" ? `Email opened for ${r.name} — drag “${TR.fileName(r)}” from Downloads into it` : `Transcript sent to ${r.name}`);
     } catch (e) { ok = false; toast("Failed: " + e.message); }
     busyIds.delete(r.id); save();
     if (single && $("#sheet").dataset.mode === "transcripts") redraw();

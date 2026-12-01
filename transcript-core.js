@@ -75,7 +75,64 @@
 </div>`;
   }
 
+  /* the email that carries the transcript PDF — same look as the other CIT emails (Arial, table layout) */
+  function email(batch, row, opts = {}) {
+    const P = { ...defaults(batch), ...opts };
+    const level = T(P.levelName) || "examination", held = T(P.heldIn).replace(/\s*-\s*/, " ");
+    const file = fileName(row), examLine = `${level} Examination – ${held}`.replace(/\s+–\s*$/, "");
+    const subject = `Examination results transcript – ${level} – ${held}`.replace(/\s+–\s*$/, "");
+    const text = [`Dear ${row.name},`, "",
+      `Please find attached your official examination results transcript for the ${level} Examination held in ${held}.`, "",
+      `Student No: ${row.sid || "—"}`, `Index No:   ${row.index || "—"}`, `Overall result: ${T(row.overall).toUpperCase() || "—"}`, "",
+      `Attachment: ${file}`, "",
+      "Please keep this transcript for your records. If you have any questions, please reply to this email.", "",
+      "Yours faithfully,", P.signName, P.signTitle, P.signOrg].join("\n");
+    const F = "font-family:Arial,Helvetica,sans-serif;", BLUE = "#0b4aa2", INK = "#1f2937", MUTED = "#6b7280", LINE = "#e5e7eb";
+    const box = (l, v) => `<td style="background-color:#f5f7fb;border-left:4px solid ${BLUE};padding:11px 12px" valign="top"><div style="${F}font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold">${l}</div><div style="${F}font-size:15px;color:${INK};font-weight:bold;margin-top:4px">${esc(v || "—")}</div></td>`;
+    const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef2f7">
+  <tr><td align="center" style="padding:20px 8px">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid ${LINE};border-radius:12px">
+      <tr><td style="background-color:${BLUE};padding:24px 24px 20px;border-radius:11px 11px 0 0">
+        <div style="${F}font-size:11px;letter-spacing:2px;color:#c7d7f5;font-weight:bold">CHARTERED INSTITUTE OF TAXATION OF SRI LANKA</div>
+        <div style="${F}font-size:24px;line-height:30px;color:#ffffff;font-weight:bold;margin-top:8px">Examination Results Transcript</div>
+        <div style="${F}font-size:14px;line-height:20px;color:#dbe6fb;margin-top:4px">${esc(examLine)}</div>
+      </td></tr>
+      <tr><td style="background-color:#d4a537;height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
+      <tr><td style="padding:24px 24px 4px">
+        <div style="${F}font-size:16px;line-height:24px;color:${INK}">Dear <b>${esc(row.name)}</b>,</div>
+        <div style="${F}font-size:14px;line-height:22px;color:${INK};margin-top:12px">Please find attached your <b>official examination results transcript</b> for the ${esc(level)} Examination held in ${esc(held)}.</div>
+      </td></tr>
+      <tr><td style="padding:16px 24px 4px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${box("STUDENT NO", row.sid)}<td width="10" style="font-size:0">&nbsp;</td>${box("INDEX NO", row.index)}</tr></table>
+      </td></tr>
+      <tr><td style="padding:16px 24px 4px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px dashed #9db5e0;border-radius:10px;border-collapse:separate;background-color:#f6f9ff">
+          <tr><td width="52" align="center" style="padding:14px 0 14px 14px" valign="middle">
+              <div style="${F}width:38px;height:46px;line-height:46px;background-color:#c5221f;color:#ffffff;font-size:11px;font-weight:bold;border-radius:4px;text-align:center">PDF</div></td>
+            <td style="padding:14px" valign="middle">
+              <div style="${F}font-size:14px;font-weight:bold;color:${INK}">${esc(file)}</div>
+              <div style="${F}font-size:12px;color:${MUTED};margin-top:3px">Attached to this email · ${esc(level)} – ${esc(held)}</div></td></tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:20px 24px 0">
+        <div style="${F}font-size:14px;line-height:22px;color:${INK}">Please keep this transcript for your records. If you have any questions, please reply to this email.</div>
+      </td></tr>
+      <tr><td style="padding:20px 24px 26px">
+        <div style="${F}font-size:14px;line-height:22px;color:${INK}">Yours faithfully,</div>
+        <div style="${F}font-size:15px;line-height:22px;color:${BLUE};font-weight:bold;margin-top:10px">${esc(P.signName)}</div>
+        <div style="${F}font-size:13px;line-height:20px;color:${INK}">${esc(P.signTitle)}</div>
+        <div style="${F}font-size:13px;line-height:20px;color:${MUTED}">${esc(P.signOrg)}</div>
+      </td></tr>
+      <tr><td style="background-color:#f5f7fb;border-top:1px solid ${LINE};padding:14px 24px;border-radius:0 0 11px 11px">
+        <div style="${F}font-size:12px;line-height:18px;color:${MUTED}">Chartered Institute of Taxation of Sri Lanka · No. 484, Havelock Road, Colombo 06 · info@citsl.lk · 011 205 5201</div>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>`;
+    return { subject, text, html, filename: file };
+  }
+
   const fileName = row => `${String(row.sid || row.index || row.name || "transcript").replace(/[\\/:*?"<>|]+/g, "-")} - Transcript.pdf`;
-  const api = { page, defaults, fileName, longDate };
+  const api = { page, email, defaults, fileName, longDate };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Transcript = api;
 })(typeof window !== "undefined" ? window : globalThis);
