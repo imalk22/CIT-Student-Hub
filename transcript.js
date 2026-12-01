@@ -40,7 +40,7 @@ async function deliverTranscript(batch, r, mode) {
 function openTranscripts(batch) {
   const S = trSettings(batch);
   let filter = "all", q = "", preview = batch.rows[0]?.id;
-  const busyIds = new Set(), mode = () => sendMode(), canAuto = () => SERVER && SERVER.mode !== "none";
+  const busyIds = new Set(), mode = () => attachSendMode(), canAuto = () => SERVER && SERVER.mode !== "none";
   const when = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const box = r => {
     const ok = RM.isEmail(r.email), b = busyIds.has(r.id), t = r.tr || {};
@@ -86,7 +86,7 @@ function openTranscripts(batch) {
         <div class="trprev"><div class="muted" style="font-size:12.5px;margin-bottom:6px">Preview · ${esc(batch.rows.find(r => r.id === preview)?.name || "")}</div><div class="paperwrap" id="tPrev"></div></div>
       </div>
       <div class="sendhow" style="margin-top:12px"><small class="k" style="margin:0 0 6px">How to email</small>
-        <div class="seg" id="tMode">${Object.entries(SEND_MODES).map(([kk, [t]]) => `<button data-m="${kk}" class="${kk === mode() ? "on" : ""}" ${kk === "auto" && !canAuto() ? "disabled" : ""}>${t}${kk === "auto" && !canAuto() ? " · not set up" : ""}</button>`).join("")}</div>
+        <div class="seg" id="tMode">${ATTACH_MODES().map(([kk, [t]]) => `<button data-m="${kk}" class="${kk === mode() ? "on" : ""}" ${kk === "auto" && !canAuto() ? "disabled" : ""}>${t}${kk === "auto" && !canAuto() ? " · not set up" : ""}</button>`).join("")}</div>
         <div class="muted" style="font-size:13px;margin-top:6px">${mode() === "outlook" ? "<b>The PDF is attached for you.</b> Each student gets a ready email (designed, with their transcript PDF attached). Open the downloaded email file — Outlook shows it ready to send — and press Send. Works with the classic Outlook desktop app."
           : mode() === "mailto" ? `<span class="danger"><b>An email link can't attach files</b></span> — this is a browser limit. The PDF downloads and you drag it into the email yourself. To have the PDF attached automatically, choose <b>Open in Outlook</b>${canAuto() ? " or <b>Send automatically</b>" : ""}.`
           : "<b>The PDF is attached for you</b> and the email is sent straight away from the Microsoft 365 mailbox."}</div></div>

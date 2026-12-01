@@ -426,6 +426,9 @@ const SEND_MODES = {
   auto: ["Send automatically", "Sends straight away from the Microsoft 365 mailbox. Nothing to press in Outlook."],
 };
 const sendMode = () => { const m = DB.settings.sendMode || "outlook"; return m === "auto" && !(SERVER && SERVER.mode !== "none") ? "outlook" : m; };
+/* screens that send a PDF (admission cards, transcripts) never use the email link — a link can't carry a file */
+const attachSendMode = () => sendMode() === "mailto" ? "outlook" : sendMode();
+const ATTACH_MODES = () => Object.entries(SEND_MODES).filter(([k]) => k !== "mailto");
 const b64utf8 = str => { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(bin); };
 const wrap76 = b => b.replace(/.{1,76}/g, "$&\r\n");
 /* an unsent email file: Outlook (Windows) opens it as a new message ready to send, with the PDF attached */
@@ -476,7 +479,7 @@ async function openSend(e) {
   if (!e.emailBody || [OLD_BODY, PREV_BODY].some(b => e.emailBody.replace(/\r/g, "").trim() === b.trim())) e.emailBody = DEFAULT_BODY;
   let filter = "all", q = "";
   const canAuto = () => SERVER && SERVER.mode !== "none";
-  const mode = () => sendMode();
+  const mode = () => attachSendMode();
   const canSend = () => mode() !== "auto" || canAuto();
   const live = () => mode() === "auto" && SERVER?.mode !== "test";
   const busyIds = new Set();
@@ -515,7 +518,7 @@ async function openSend(e) {
       : SERVER.mode === "test" ? `<div class="srv test"><b>Test mode.</b> Emails are saved to the <code>outbox</code> folder with the PDF attached. Nothing reaches students until email is set up.</div>`
       : `<div class="srv ok"><b>Ready to send</b> from ${esc(SERVER.from)}${SERVER.mode === "graph" ? " via Microsoft 365 — copies are kept in its Sent Items" : ""}.</div>`;
     const how = `<div class="sendhow"><small class="k" style="margin:0 0 6px">How to send</small>
-        <div class="seg" id="sMode">${Object.entries(SEND_MODES).map(([k, [t]]) => `<button data-m="${k}" class="${k === mode() ? "on" : ""}" ${k === "auto" && !canAuto() ? 'disabled title="Needs Microsoft 365 set up"' : ""}>${t}${k === "auto" && !canAuto() ? " · not set up" : ""}</button>`).join("")}</div>
+        <div class="seg" id="sMode">${ATTACH_MODES().map(([k, [t]]) => `<button data-m="${k}" class="${k === mode() ? "on" : ""}" ${k === "auto" && !canAuto() ? 'disabled title="Needs Microsoft 365 set up"' : ""}>${t}${k === "auto" && !canAuto() ? " · not set up" : ""}</button>`).join("")}</div>
         <div class="muted" style="font-size:13px;margin-top:6px">${SEND_MODES[mode()][1]}${mode() === "outlook" ? " Tip: in Chrome, click ⌄ on the download → <b>Always open files of this type</b>, so each email opens in Outlook straight away." : ""}</div></div>
       ${mode() === "auto" ? srvAuto : ""}`;
     const qq = norm(q);
