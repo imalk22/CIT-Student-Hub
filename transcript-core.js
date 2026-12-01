@@ -30,7 +30,12 @@
       signName: "Prof. Kennedy D Gunawardana",
       signTitle: "Chief Executive Officer",
       signOrg: "Chartered Institute of Taxation of Sri Lanka",
-      letterhead: true,
+      layout: "letterhead",   // "letterhead" = printed on CIT letterhead paper (no logo); "plain" = plain page
+      letterhead: false,      // CIT logo at the top (plain page only)
+      topMm: 30,              // letterhead: where the Date line starts
+      headMm: 62,             // letterhead: the heading starts below the printed logo block (ends ~57 mm)
+      bottomMm: 36,           // letterhead: keep clear of the printed footer (starts ~268 mm)
+      v: 2,
     };
   }
 
@@ -38,37 +43,47 @@
   const markText = m => m == null || m === "" ? "-" : (Math.round(+m * 100) / 100).toString();
   const overallText = row => { const o = T(row.overall); return o ? o.toUpperCase() : "—"; };
 
-  /* one A4 page (HTML string with class "page" so the PDF maker picks it up) */
+  /* one A4 page (HTML string with class "page" so the PDF maker picks it up).
+     opts.preview = true shows the letterhead behind it (screen preview only — never in the PDF). */
   function page(batch, row, opts = {}) {
     const P = { ...defaults(batch), ...opts };
     const completed = /complet/i.test(row.overall || "");
     const v = { levelName: P.levelName, name: row.name, index: row.index, studentNo: row.sid };
     const F = "font-family:'Times New Roman',Times,serif;";
-    const many = row.results.length > 5;
-    const cell = `border:1px solid #000;padding:${many ? "2px" : "3px"} 6px;font-size:${many ? "11pt" : "12pt"};line-height:1.2;vertical-align:middle;`;
-    return `<div class="page tpage" style="${F}padding:${P.letterhead ? "9mm" : "25.4mm"} 25.4mm 10mm;color:#000;font-size:12pt;line-height:1.28">
-  ${P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
-  <div style="text-align:justify">Date:&nbsp; ${esc(longDate(P.date))}</div>
-  <div style="margin-top:8pt"><b>Reg. No.:&nbsp; ${esc(row.sid || "")}</b></div>
-  <div style="margin-top:4pt">Student Name:&nbsp; ${esc(row.name || "")}</div>
-  <div style="margin-top:10pt">Dear Candidate,</div>
-  <div style="text-align:center;font-weight:bold;font-size:15pt;line-height:1.25;margin-top:10pt">EXAMINATION RESULTS</div>
-  <div style="text-align:center;font-weight:bold;font-size:15pt;line-height:1.25">${esc(P.examName)}</div>
-  <div style="text-align:center;font-weight:bold;font-size:15pt;line-height:1.25">${esc(P.examMonth)}</div>
-  <div style="text-align:center;font-weight:bold;margin-top:9pt">Index No: ${esc(row.index || "")}</div>
-  <div style="text-align:center;font-weight:bold;margin-top:3pt">Overall Result: ${esc(overallText(row))}</div>
-  <div style="text-align:justify;margin-top:10pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
-  <div style="text-align:justify;margin-top:6pt">The results are stated against the respective subjects.</div>
-  <table style="width:100%;border-collapse:collapse;margin-top:9pt;${F}">
+    const lh = P.layout !== "plain", many = row.results.length > 5;
+    const base = 12, headPt = 15, gap = lh ? 8 : 9;
+    const cellPt = many ? base - 1 : base - (lh ? 0.5 : 0);
+    const cell = `border:1px solid #000;padding:${many || lh ? "2px" : "3px"} 6px;font-size:${cellPt}pt;line-height:1.18;vertical-align:middle;`;
+    const top = +P.topMm || 30, head = +P.headMm || 62, bottom = +P.bottomMm || 36;
+    const pad = lh ? `${top}mm 18mm ${bottom}mm 20mm` : `${P.letterhead ? "9mm" : "25.4mm"} 25.4mm 10mm`;
+    const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
+    // letterhead: Date / Reg. No. / Name / Dear sit at the top left beside the printed logo, then the heading starts below it
+    const topBlock = `<div style="${lh ? `max-width:104mm;min-height:${Math.max(0, head - top)}mm;` : ""}">
+    <div>Date:&nbsp; ${esc(longDate(P.date))}</div>
+    <div style="margin-top:${lh ? 6 : 8}pt"><b>Reg. No.:&nbsp; ${esc(row.sid || "")}</b></div>
+    <div style="margin-top:${lh ? 3 : 4}pt">Student Name:&nbsp; ${esc(row.name || "")}</div>
+    <div style="margin-top:${lh ? 8 : 10}pt">Dear Candidate,</div>
+  </div>`;
+    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:${base}pt;line-height:${lh ? 1.26 : 1.28}">
+  ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
+  ${topBlock}
+  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;margin-top:${lh ? 2 : 10}pt">EXAMINATION RESULTS</div>
+  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22">${esc(P.examName)}</div>
+  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22">${esc(P.examMonth)}</div>
+  <div style="text-align:center;font-weight:bold;margin-top:${gap}pt">Index No: ${esc(row.index || "")}</div>
+  <div style="text-align:center;font-weight:bold;margin-top:2pt">Overall Result: ${esc(overallText(row))}</div>
+  <div style="text-align:justify;margin-top:${gap + 1}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
+  <div style="text-align:justify;margin-top:${lh ? 4 : 6}pt">The results are stated against the respective subjects.</div>
+  <table style="width:100%;border-collapse:collapse;margin-top:${gap}pt;${F}">
     <colgroup><col style="width:13%"><col style="width:49%"><col style="width:13%"><col style="width:25%"></colgroup>
     <tr><th style="${cell}text-align:center">Subject Code</th><th style="${cell}text-align:center">Description of the Subjects</th><th style="${cell}text-align:center">Marks (100%)</th><th style="${cell}text-align:center">Subject Status</th></tr>
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}
   </table>
-  <div style="text-align:center;font-weight:bold;margin-top:9pt">${esc(P.passMark)}</div>
-  ${completed && P.completedLine ? `<div style="font-weight:bold;margin-top:9pt">${esc(fill(P.completedLine, v))}</div>` : ""}
-  <div style="text-align:justify;margin-top:9pt">${esc(P.notice)}</div>
-  <div style="margin-top:12pt">Yours faithfully,</div>
-  <div style="height:12mm"></div>
+  <div style="text-align:center;font-weight:bold;margin-top:${gap}pt">${esc(P.passMark)}</div>
+  ${completed && P.completedLine ? `<div style="font-weight:bold;margin-top:${gap}pt">${esc(fill(P.completedLine, v))}</div>` : ""}
+  <div style="text-align:justify;margin-top:${gap}pt">${esc(P.notice)}</div>
+  <div style="margin-top:${lh ? 9 : 12}pt">Yours faithfully,</div>
+  <div style="height:${lh ? 11 : 12}mm"></div>
   <div>${esc(P.signName)}</div>
   <div>${esc(P.signTitle)}</div>
   <div>${esc(P.signOrg)}</div>

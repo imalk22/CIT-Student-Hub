@@ -208,10 +208,15 @@ In the **Exam results** tab (sidebar, or **Results** in the bottom bar), drop th
 ## Transcripts (exam results letters with marks)
 
 In **Exam results**, open a result list and click **Transcripts**.
-- **Set per exam:** the letter date, exam name (e.g. `ANALYST LEVEL II EXAMINATION`), exam month (`AUGUST 2026`), the "held in" text (`August - 2026`), and the level name used in the congratulation line. The venue, pass-mark note, notice and signature can be changed under **More wording**. The CIT logo is printed at the top; you can switch it off for printing on letterhead.
-- **Each transcript** is one A4 page that follows the CIT result sheet structure: Times New Roman; Date, Reg. No. and Student Name; the EXAMINATION RESULTS heading; Index No and Overall Result; a table of Subject Code, Description, Marks (100%) and Subject Status; the pass-mark note; a congratulation line for completed students; the re-evaluation notice; and the signature of the CEO.
-- **Download all** gives one ZIP with a separate PDF per student (or separate files), named like `2025-01-3428 - Transcript.pdf`.
-- **Emailing:** each student can be emailed their own transcript PDF the same ways as the other emails: **Open in Outlook**, **Email app link**, or **Send automatically**.
+- **Printed on the CIT letterhead (default):** the PDFs are plain white with **no logo**, laid out to print on CIT letterhead paper.
+  - Date, Reg. No., Student Name and "Dear Candidate" sit at the top left, beside the printed logo.
+  - The heading starts below the logo block, and the text ends well above the printed footer (Council members).
+  - The preview shows the transcript on the letterhead, but the letterhead is never put into the PDF.
+  - **Top space**, **Heading starts at** and **Bottom space** (mm) fine-tune the position after a test print.
+- **Plain paper:** a plain page, with the CIT logo at the top if you want it.
+- **Set per exam:** letter date, exam name, exam month, "held in" text and level name. The venue, notes and signature are under **More wording**.
+- **Each transcript:** Times New Roman 12pt; Date, Reg. No., Student Name; the EXAMINATION RESULTS heading; Index No and Overall Result; the marks table; the pass-mark note; a congratulation line for completed students; the notice; and the CEO's signature. One A4 page each.
+- **Download all:** one ZIP with a separate PDF per student, named like `2025-01-3428 - Transcript.pdf` (or separate files).
 
 ## Membership repayment emails
 
