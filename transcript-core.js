@@ -78,7 +78,7 @@
   <div style="text-align:center;font-weight:bold;margin-top:${bl}pt">Overall Result: ${esc(overallText(row))}</div>
   <div style="text-align:justify;line-height:1.38;margin-top:${bl}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
   <div style="margin-top:${bl}pt">The results are stated against the respective subjects.</div>
-  <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${bl}pt;${F}">
+  <table data-pdfgrid="0.5" style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${bl}pt;${F}">
     <colgroup><col style="width:11.8%"><col style="width:50%"><col style="width:11.8%"><col style="width:26.4%"></colgroup>
     <tr style="height:${n > 5 ? 32 : 37}pt"><th style="${head}">Subject Code</th><th style="${head}">Description of the Subjects</th><th style="${head}">Marks (100%)</th><th style="${head}">Subject Status</th></tr>
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}

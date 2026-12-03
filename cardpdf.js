@@ -39,9 +39,22 @@ async function pagesToPdf(pages, into) {
     const pdf = into?.doc || new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
     const els = $$(".page", host);
     for (let i = 0; i < els.length; i++) {
+      // tables marked data-pdfgrid="<pt>" get their lines drawn into the PDF as true thin lines (like Word's 0.5pt),
+      // because the page image can't show a line thinner than one pixel
+      const pg = els[i].getBoundingClientRect(), k = 210 / pg.width, boxes = [], hidden = [];
+      $$("table[data-pdfgrid]", els[i]).forEach(t => {
+        const lw = (parseFloat(t.dataset.pdfgrid) || 0.5) * 25.4 / 72;
+        $$("th,td", t).forEach(c => {
+          const r = c.getBoundingClientRect();
+          boxes.push({ x: (r.left - pg.left) * k, y: (r.top - pg.top) * k, w: r.width * k, h: r.height * k, lw });
+          hidden.push([c, c.style.borderColor]); c.style.borderColor = "transparent";
+        });
+      });
       const canvas = await window.html2canvas(els[i], { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      hidden.forEach(([c, bc]) => { c.style.borderColor = bc; });
       if (i || into?.count) pdf.addPage();
       pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297, undefined, "FAST");
+      if (boxes.length) { pdf.setDrawColor(0); boxes.forEach(b => { pdf.setLineWidth(b.lw); pdf.rect(b.x, b.y, b.w, b.h, "S"); }); }
     }
     if (into) { into.count += els.length; return null; }
     return pdf.output("blob");
