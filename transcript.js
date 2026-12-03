@@ -10,8 +10,23 @@ function trSettings(batch) {
   batch.transcript ||= {};
   // lists set up before the letterhead layout existed: switch them to printing on the letterhead, no logo
   if ((batch.transcript.v || 1) < 3) { Object.assign(batch.transcript, { layout: "letterhead", letterhead: false, topMm: 60, bottomMm: 34, v: 3 }); delete batch.transcript.headMm; }
+  // v4 follows the Word template's heading wording: "ANALYST LEVEL II – (ENGLISH MEDIUM) 2025/B1" / "EXAMINATION - AUGUST 2026"
+  const t = batch.transcript;
+  if ((t.v || 1) < 4) {
+    if (!t.examName || /EXAMINATION\s*$/i.test(t.examName)) t.examName = d.examName;
+    if (!t.examMonth || /^[A-Za-z]+\s+\d{4}$/.test(t.examMonth.trim())) t.examMonth = d.examMonth;
+    if (/^[A-Za-z]+\s*-\s*\d{4}$/.test(t.heldIn || "")) t.heldIn = t.heldIn.replace(/\s*-\s*/, " ");
+    t.v = 4;
+  }
   for (const k of Object.keys(d)) if (!(k in batch.transcript)) batch.transcript[k] = d[k];
   return batch.transcript;
+}
+/* the Word template uses Aptos; the PDF can only use it if it is installed on this computer */
+function aptosInstalled() {
+  try {
+    const c = document.createElement("canvas").getContext("2d"), w = f => { c.font = `40px ${f}`; return c.measureText("mmmmmmmmmmlliWWQ").width; };
+    return w("Aptos, monospace") !== w("monospace") || w("Aptos, serif") !== w("serif");
+  } catch { return true; }
 }
 const trPages = (batch, r) => [TR.page(batch, r, trSettings(batch))];
 const trPdf = (batch, r) => pagesToPdf(trPages(batch, r));
@@ -67,11 +82,12 @@ function openTranscripts(batch) {
     $("#sheet").innerHTML = `<div class="grab"></div><div class="bar-top"><div><b style="font-size:17px">Transcripts</b><div class="muted">${esc(batch.title)} · ${plural(batch.rows.length, "student")}</div></div><span style="display:flex;gap:8px;align-items:center"><button class="btn small" id="tBack">‹ Results emails</button>${closeBtn}</span></div>
       <div class="trlayout">
         <div class="card form trset">
+          ${aptosInstalled() ? "" : `<div class="note warn" id="tFont" style="margin:0 0 8px;font-size:12.5px"><b>Aptos font is not installed on this computer.</b> The Word template uses Aptos, so the PDFs will use a similar font until it is installed. Download "Microsoft Aptos Fonts" free from the Microsoft website, install all the files, then reopen the browser.</div>`}
           <small class="k" style="margin:0 0 4px">Set for this exam</small>
           <div class="field"><label>Letter date</label><input class="inp" type="date" data-s="date" value="${esc(S.date)}"></div>
-          <div class="field stack"><label>Exam name</label><input class="inp" data-s="examName" value="${esc(S.examName)}" placeholder="ANALYST LEVEL II - SPECIAL EXAMINATION"></div>
-          <div class="field stack"><label>Exam month</label><input class="inp" data-s="examMonth" value="${esc(S.examMonth)}" placeholder="DECEMBER 2025"></div>
-          <div class="field stack"><label>"…examination held in"</label><input class="inp" data-s="heldIn" value="${esc(S.heldIn)}" placeholder="December - 2025"></div>
+          <div class="field stack"><label>Heading line 2</label><input class="inp" data-s="examName" value="${esc(S.examName)}" placeholder="ANALYST LEVEL II – (ENGLISH MEDIUM) 2025/B1"></div>
+          <div class="field stack"><label>Heading line 3</label><input class="inp" data-s="examMonth" value="${esc(S.examMonth)}" placeholder="EXAMINATION - AUGUST 2026"></div>
+          <div class="field stack"><label>"…examination held in"</label><input class="inp" data-s="heldIn" value="${esc(S.heldIn)}" placeholder="August 2026"></div>
           <div class="field stack"><label>Level name (in the congratulation line)</label><input class="inp" data-s="levelName" value="${esc(S.levelName)}" placeholder="Analyst Level II"></div>
           <small class="k" style="margin:10px 0 4px">Paper</small>
           <div class="seg" id="tLayout"><button data-l="letterhead" class="${S.layout !== "plain" ? "on" : ""}">CIT letterhead paper</button><button data-l="plain" class="${S.layout === "plain" ? "on" : ""}">Plain paper</button></div>

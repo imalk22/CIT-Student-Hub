@@ -1,6 +1,6 @@
 /* CIT Student Hub — exam results transcript (letter) for one student, as an A4 page (no DOM; testable in Node).
- * Follows "Analyst 2 Result Sheet Structure": Times New Roman 12pt, 1-inch margins, Date / Reg. No. / Student Name,
- * EXAMINATION RESULTS + exam name + month, Index No + Overall Result, the marks table (Subject Code · Description ·
+ * Follows "Analyst 2 Result Sheet Structure" (Word): Aptos 11pt, headings Aptos 14pt bold, Date / Reg. No. / Student Name,
+ * EXAMINATION RESULTS + two heading lines, Index No + Overall Result, the marks table (Subject Code · Description ·
  * Marks (100%) · Subject Status), pass-mark note, congratulation line when completed, re-evaluation notice, signature.
  * The date, exam name, month and "held in" text are set per exam. */
 (function (root) {
@@ -17,11 +17,14 @@
     const roman = lvl.replace(/\blevel\s*1\b/i, "Level I").replace(/\blevel\s*2\b/i, "Level II").replace(/^application$/i, "Application Level").replace(/^advisory$/i, "Advisory Level");
     const m = title.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s*[-–]?\s*(20\d\d)/i);
     const month = m ? `${m[1][0].toUpperCase()}${m[1].slice(1).toLowerCase()}` : "", year = m ? m[2] : "";
+    // "(2025 B1 English Medium)" → "(ENGLISH MEDIUM) 2025/B1", as in the Word template
+    const g = title.match(/\(\s*(20\d\d)\s*[\/ -]?\s*(B\d+)\s*(English|Sinhala|Tamil)\s*Medium\s*\)/i);
+    const group = g ? ` – (${g[3].toUpperCase()} MEDIUM) ${g[1]}/${g[2].toUpperCase()}` : "";
     return {
       date: new Date().toISOString().slice(0, 10),
-      examName: (roman ? roman + " Examination" : "Examination").toUpperCase(),
-      examMonth: (month && year ? `${month} ${year}` : "").toUpperCase(),
-      heldIn: month && year ? `${month} - ${year}` : "",
+      examName: ((roman || "") + group).toUpperCase().trim(),                              // heading line 2
+      examMonth: ("Examination" + (month && year ? ` - ${month} ${year}` : "")).toUpperCase(), // heading line 3
+      heldIn: month && year ? `${month} ${year}` : "",
       venue: "the Chartered Institute of Taxation of Sri Lanka, No 484, Havelock Road, Colombo 06",
       levelName: roman || "the",
       passMark: "The minimum passing mark for each examination paper is 50 out of 100.",
@@ -34,7 +37,7 @@
       letterhead: false,      // CIT logo at the top (plain page only)
       topMm: 60,              // letterhead: the Date block starts just below the printed logo block (ends ~57 mm)
       bottomMm: 34,           // letterhead: keep clear of the printed footer (starts ~268 mm)
-      v: 3,
+      v: 4,
     };
   }
 
@@ -43,49 +46,53 @@
   const overallText = row => { const o = T(row.overall); return o ? o.toUpperCase() : "—"; };
 
   /* one A4 page (HTML string with class "page" so the PDF maker picks it up).
+     Fonts and spacing follow the Word template: Aptos 11pt single-spaced, headings 14pt bold, the "We herewith…" and
+     notice paragraphs at 1.15 lines, table rows at 1.5 lines, blank lines between the blocks.
      opts.preview = true shows the letterhead behind it (screen preview only — never in the PDF). */
+  const FONT = "font-family:Aptos,'Aptos Display',Calibri,Carlito,'Segoe UI',Arial,sans-serif;";
   function page(batch, row, opts = {}) {
     const P = { ...defaults(batch), ...opts };
     const completed = /complet/i.test(row.overall || "");
     const v = { levelName: P.levelName, name: row.name, index: row.index, studentNo: row.sid };
-    const F = "font-family:'Times New Roman',Times,serif;";
-    const lh = P.layout !== "plain", many = row.results.length > 5;
-    const base = lh ? 11.5 : 12, headPt = lh ? 13.5 : 15, gap = lh ? 6 : 9;
-    const cellPt = many ? base - 1 : base - (lh ? 0.5 : 0);
-    const cell = `border:1px solid #000;padding:${many || lh ? "2px" : "3px"} 6px;font-size:${cellPt}pt;line-height:1.18;vertical-align:middle;`;
+    const F = opts.font ? `font-family:${opts.font};` : FONT;
+    const lh = P.layout !== "plain", n = row.results.length;
+    const LINE = 1.2;                                     // Word "single" line for Aptos
+    const bl = n > 6 ? 5 : n > 5 ? 6 : 8;                 // a blank line between blocks (pt), tighter for long lists
+    const rowLine = n > 6 ? 1.25 : n > 5 ? 1.4 : 1.6;      // table rows: 1.5 lines in Word
+    const cell = `border:1px solid #000;padding:0 5px;font-size:11pt;line-height:${rowLine};vertical-align:middle;`;
     const top = +P.topMm || 60, bottom = +P.bottomMm || 34;
-    const pad = lh ? `${top}mm 18mm ${bottom}mm 20mm` : `${P.letterhead ? "9mm" : "25.4mm"} 25.4mm 10mm`;
+    const pad = lh ? `${top}mm 18mm ${bottom}mm 20mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
-    // like the printed CIT letters: Date / Reg. No. / Name under the logo on the left, colons lined up, then Dear Candidate
-    const row3 = (k, val, bold) => `<tr><td style="padding:0 6px 1px 0;white-space:nowrap;vertical-align:top">${bold ? "<b>" + k + "</b>" : k}</td><td style="padding:0 6px 1px 0;vertical-align:top">${bold ? "<b>:</b>" : ":"}</td><td style="padding:0 0 1px;vertical-align:top">${bold ? "<b>" + esc(val) + "</b>" : esc(val)}</td></tr>`;
-    const topBlock = `<table style="border-collapse:collapse;${F}font-size:${base}pt;line-height:1.3">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "", true)}${row3("Student Name", row.name || "")}</table>
-  <div style="margin-top:${lh ? 9 : 10}pt">Dear Candidate,</div>`;
-    const ul = lh ? "text-decoration:underline;text-underline-offset:2px;" : "";
-    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:${base}pt;line-height:${lh ? 1.26 : 1.28}">
+    const row3 = (k, val) => `<tr><td style="padding:0 8px 0 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:0 8px 0 0;vertical-align:top">:</td><td style="padding:0;vertical-align:top">${esc(val)}</td></tr>`;
+    const H = `text-align:center;font-weight:bold;font-size:14pt;line-height:${LINE}`;
+    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:11pt;line-height:${LINE}">
   ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
-  ${topBlock}
-  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;margin-top:${lh ? 9 : 10}pt;${ul}">EXAMINATION RESULTS</div>
-  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;${ul}">${esc(P.examName)}</div>
-  <div style="text-align:center;font-weight:bold;font-size:${headPt}pt;line-height:1.22;${ul}">${esc(P.examMonth)}</div>
-  <div style="text-align:center;font-weight:bold;margin-top:${gap}pt;${ul}">Index No: ${esc(row.index || "")}</div>
-  <div style="text-align:center;font-weight:bold;margin-top:2pt">Overall Result: ${esc(overallText(row))}</div>
-  <div style="text-align:justify;margin-top:${gap + 1}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
-  <div style="text-align:justify;margin-top:${lh ? 4 : 6}pt">The results are stated against the respective subjects.</div>
-  <table style="width:100%;border-collapse:collapse;margin-top:${gap}pt;${F}">
-    <colgroup><col style="width:13%"><col style="width:49%"><col style="width:13%"><col style="width:25%"></colgroup>
-    <tr><th style="${cell}text-align:center">Subject Code</th><th style="${cell}text-align:center">Description of the Subjects</th><th style="${cell}text-align:center">Marks (100%)</th><th style="${cell}text-align:center">Subject Status</th></tr>
+  <table style="border-collapse:collapse;${F}font-size:11pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
+  <div style="margin-top:${bl}pt;line-height:2">Dear Candidate,</div>
+  <div style="${H}">EXAMINATION RESULTS</div>
+  <div style="${H}">${esc(P.examName)}</div>
+  <div style="${H}">${esc(P.examMonth)}</div>
+  <div style="text-align:center;font-weight:bold">Index No: ${esc(row.index || "")}</div>
+  <div style="text-align:center;font-weight:bold;margin-top:${bl}pt">Overall Result: ${esc(overallText(row))}</div>
+  <div style="text-align:justify;line-height:1.38;margin-top:${bl}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
+  <div style="margin-top:${bl}pt">The results are stated against the respective subjects.</div>
+  <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${bl}pt;${F}">
+    <colgroup><col style="width:11.8%"><col style="width:50%"><col style="width:11.8%"><col style="width:26.4%"></colgroup>
+    <tr><th style="${cell}line-height:${LINE};height:${n > 5 ? 28 : 32}pt;text-align:center;font-weight:bold">Subject Code</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:bold">Description of the Subjects</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:bold">Marks (100%)</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:bold">Subject Status</th></tr>
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}
   </table>
-  <div style="text-align:center;font-weight:bold;margin-top:${gap}pt">${esc(P.passMark)}</div>
-  ${completed && P.completedLine ? `<div style="font-weight:bold;margin-top:${gap}pt">${esc(fill(P.completedLine, v))}</div>` : ""}
-  <div style="text-align:justify;margin-top:${gap}pt">${esc(P.notice)}</div>
-  <div style="margin-top:${lh ? 9 : 12}pt">Yours faithfully,</div>
-  <div style="height:${lh ? 11 : 12}mm"></div>
+  <div style="text-align:center;margin-top:${bl}pt">${passMarkHtml(P.passMark)}</div>
+  ${completed && P.completedLine ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(P.completedLine, v))}</div>` : ""}
+  <div style="text-align:justify;line-height:1.38;margin-top:${bl}pt">${esc(P.notice)}</div>
+  <div style="margin-top:${bl}pt">Yours faithfully,</div>
+  <div style="height:${n > 5 ? 11 : 12}mm"></div>
   <div>${esc(P.signName)}</div>
   <div>${esc(P.signTitle)}</div>
   <div>${esc(P.signOrg)}</div>
 </div>`;
   }
+  // "…is 50 out of 100." with the two numbers in bold, as in the template
+  const passMarkHtml = t => esc(t).replace(/\b(\d+)(\s+out of\s+)(\d+)\b/i, "<b>$1</b>$2<b>$3</b>");
 
   /* the email that carries the transcript PDF — same look as the other CIT emails (Arial, table layout) */
   function email(batch, row, opts = {}) {

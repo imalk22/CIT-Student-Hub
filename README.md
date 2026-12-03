@@ -215,7 +215,8 @@ In **Exam results**, open a result list and click **Transcripts**.
   - **Top space**, **Heading starts at** and **Bottom space** (mm) fine-tune the position after a test print.
 - **Plain paper:** a plain page, with the CIT logo at the top if you want it.
 - **Set per exam:** letter date, exam name, exam month, "held in" text and level name. The venue, notes and signature are under **More wording**.
-- **Each transcript:** Times New Roman 12pt; Date, Reg. No., Student Name; the EXAMINATION RESULTS heading; Index No and Overall Result; the marks table; the pass-mark note; a congratulation line for completed students; the notice; and the CEO's signature. One A4 page each.
+- **Each transcript:** fonts as in the Word template (Aptos 11pt, headings Aptos 14pt bold); Date, Reg. No., Student Name; the EXAMINATION RESULTS heading with lines 2 and 3 (e.g. "ANALYST LEVEL II – (ENGLISH MEDIUM) 2025/B1" / "EXAMINATION - AUGUST 2026"); Index No and Overall Result; the marks table; the pass-mark note; a congratulation line for completed students; the notice; and the CEO's signature. One A4 page each.
+- **Aptos font:** the PDF can only use Aptos if it is installed on the computer making it. If it is not, the Transcripts screen shows a warning; install the free "Microsoft Aptos Fonts" download from Microsoft and reopen the browser.
 - **Download all:** one ZIP with a separate PDF per student, named like `2025-01-3428 - Transcript.pdf` (or separate files).
 
 ## Membership repayment emails

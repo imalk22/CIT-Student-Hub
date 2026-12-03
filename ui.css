@@ -678,3 +678,4 @@ span.fromrec{display:inline}
 .trprev .paperwrap{background:var(--fill2);border-radius:14px;padding:12px;max-height:72vh;overflow:auto}
 .trprev .page{box-shadow:0 4px 24px rgba(0,0,0,.15);margin:0 auto}
 @media (max-width:820px){.trlayout{grid-template-columns:1fr}}
+.note.warn{background:rgba(255,159,10,.13);color:var(--ink,inherit)}.note.warn b{color:#c77700}
