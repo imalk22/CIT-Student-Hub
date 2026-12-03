@@ -36,10 +36,14 @@
     if (!subjects.length || C.name < 0) return null;
     const title = rows.slice(0, hi).map(r => r.map(T).filter(Boolean).join(" ")).filter(Boolean).find(t => /result|exam/i.test(t)) || T(sheetName);
     const out = [];
+    // a real student / index number looks like 2025/01/3428, 2024/CTP/3382 or 2026/AN2/E1/074 — not "10", "0.15" or "TX 221"
+    const isId = v => /\d/.test(v) && /[\/-]/.test(v) && !/^[\d.\s%-]+$/.test(v);
     for (const r of rows.slice(hi + 3)) {
+      // the student list ends where the summary tables start ("SUMMARY OF THE RESULTS", "SUBJECT-WISE SUMMARY"…)
+      if (r.some(c => /\bsummary\b/i.test(T(c)))) break;
       const name = T(r[C.name]); if (!name || /^(total|average)/i.test(name)) continue;
-      // summary tables under the list ("SUBJECT-WISE SUMMARY", "Pass", "Fail"…) have no student / index number
-      if ((C.sid < 0 || !T(r[C.sid])) && (C.index < 0 || !T(r[C.index]))) continue;
+      // rows without a real student / index number are not students (summary lines, totals, signatures)
+      if (!(C.sid >= 0 && isId(T(r[C.sid]))) && !(C.index >= 0 && isId(T(r[C.index])))) continue;
       const results = subjects.map(s => {
         const mv = r[s.m]; const marks = typeof mv === "number" ? mv : /^\d+(\.\d+)?$/.test(T(mv)) ? +T(mv) : null;
         let status = T(r[s.s]) || (marks != null ? "" : "—");
