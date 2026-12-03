@@ -55,12 +55,12 @@
     const completed = /complet/i.test(row.overall || "");
     const v = { levelName: P.levelName, name: row.name, index: row.index, studentNo: row.sid };
     const F = opts.font ? `font-family:${opts.font};` : FONT;
-    const lh = P.layout !== "plain", n = row.results.length;
+    const lh = true, n = row.results.length;   // always printed on the CIT letterhead paper
     const LINE = 1.2;                                     // Word "single" line for Aptos
     const bl = n > 6 ? 5 : n > 5 ? 6 : 8;                 // a blank line between blocks (pt), tighter for long lists
     const rowLine = n > 6 ? 1.25 : n > 5 ? 1.4 : 1.6;      // table rows: 1.5 lines in Word
     const cell = `border:1px solid #000;padding:0 5px;font-size:11pt;line-height:${rowLine};vertical-align:middle;`;
-    const top = +P.topMm || 60, bottom = +P.bottomMm || 34;
+    const top = Math.max(58, +P.topMm || 60), bottom = +P.bottomMm || 34;   // never above the printed logo (ends ~57 mm)
     const pad = lh ? `${top}mm 18mm ${bottom}mm 20mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
     const row3 = (k, val) => `<tr><td style="padding:0 8px 0 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:0 8px 0 0;vertical-align:top">:</td><td style="padding:0;vertical-align:top">${esc(val)}</td></tr>`;
@@ -78,7 +78,7 @@
   <div style="margin-top:${bl}pt">The results are stated against the respective subjects.</div>
   <table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${bl}pt;${F}">
     <colgroup><col style="width:11.8%"><col style="width:50%"><col style="width:11.8%"><col style="width:26.4%"></colgroup>
-    <tr><th style="${cell}line-height:${LINE};height:${n > 5 ? 28 : 32}pt;text-align:center;font-weight:bold">Subject Code</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:bold">Description of the Subjects</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:bold">Marks (100%)</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:bold">Subject Status</th></tr>
+    <tr><th style="${cell}line-height:${LINE};height:${n > 5 ? 28 : 32}pt;text-align:center;font-weight:normal">Subject Code</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:normal">Description of the Subjects</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:normal">Marks (100%)</th><th style="${cell}line-height:${LINE};text-align:center;font-weight:normal">Subject Status</th></tr>
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}
   </table>
   <div style="text-align:center;margin-top:${bl}pt">${passMarkHtml(P.passMark)}</div>

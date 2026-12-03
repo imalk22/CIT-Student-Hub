@@ -208,12 +208,12 @@ In the **Exam results** tab (sidebar, or **Results** in the bottom bar), drop th
 ## Transcripts (exam results letters with marks)
 
 In **Exam results**, open a result list and click **Transcripts**.
-- **Printed on the CIT letterhead (default):** the PDFs are plain white with **no logo**, laid out to print on CIT letterhead paper.
-  - Date, Reg. No., Student Name and "Dear Candidate" sit at the top left, beside the printed logo.
-  - The heading starts below the logo block, and the text ends well above the printed footer (Council members).
+- **Always printed on the CIT letterhead:** the PDFs contain only the text, with **no logo, header or footer**, for printing on CIT letterhead paper. There is no plain-paper option.
+  - Date, Reg. No., Student Name and "Dear Candidate" start at 60 mm from the top, below the printed logo (never higher than 58 mm).
+  - The text ends well above the printed footer (Council members).
   - The preview shows the transcript on the letterhead, but the letterhead is never put into the PDF.
-  - **Top space**, **Heading starts at** and **Bottom space** (mm) fine-tune the position after a test print.
-- **Plain paper:** a plain page, with the CIT logo at the top if you want it.
+  - **Date block starts at** and **Bottom space** (mm) fine-tune the position after a test print.
+  - The marks table text is not bold.
 - **Set per exam:** letter date, exam name, exam month, "held in" text and level name. The venue, notes and signature are under **More wording**.
 - **Each transcript:** fonts as in the Word template (Aptos 11pt, headings Aptos 14pt bold); Date, Reg. No., Student Name; the EXAMINATION RESULTS heading with lines 2 and 3 (e.g. "ANALYST LEVEL II – (ENGLISH MEDIUM) 2025/B1" / "EXAMINATION - AUGUST 2026"); Index No and Overall Result; the marks table; the pass-mark note; a congratulation line for completed students; the notice; and the CEO's signature. One A4 page each.
 - **Aptos font:** the PDF can only use Aptos if it is installed on the computer making it. If it is not, the Transcripts screen shows a warning; install the free "Microsoft Aptos Fonts" download from Microsoft and reopen the browser.

@@ -19,6 +19,9 @@ function trSettings(batch) {
     t.v = 4;
   }
   for (const k of Object.keys(d)) if (!(k in batch.transcript)) batch.transcript[k] = d[k];
+  // always printed on the CIT letterhead paper: never the plain layout, never above the printed logo
+  Object.assign(t, { layout: "letterhead", letterhead: false });
+  if (!(+t.topMm >= 58)) t.topMm = 60;
   return batch.transcript;
 }
 /* the Word template uses Aptos; the PDF can only use it if it is installed on this computer */
@@ -90,12 +93,10 @@ function openTranscripts(batch) {
           <div class="field stack"><label>"…examination held in"</label><input class="inp" data-s="heldIn" value="${esc(S.heldIn)}" placeholder="August 2026"></div>
           <div class="field stack"><label>Level name (in the congratulation line)</label><input class="inp" data-s="levelName" value="${esc(S.levelName)}" placeholder="Analyst Level II"></div>
           <small class="k" style="margin:10px 0 4px">Paper</small>
-          <div class="seg" id="tLayout"><button data-l="letterhead" class="${S.layout !== "plain" ? "on" : ""}">CIT letterhead paper</button><button data-l="plain" class="${S.layout === "plain" ? "on" : ""}">Plain paper</button></div>
-          ${S.layout !== "plain" ? `<div class="muted" style="font-size:12.5px;margin:6px 0 2px">Print the PDFs on the CIT letterhead — no logo is added, and the text stays clear of the printed header and footer. The preview shows it on the letterhead.</div>
-          <div class="field"><label>Date block starts at (mm from top)</label><input class="inp" type="number" min="40" max="90" step="1" data-s="topMm" value="${esc(S.topMm)}" style="max-width:90px"></div>
+          <div class="muted" style="font-size:12.5px;margin:6px 0 2px">Print the PDFs on the CIT letterhead — no logo is added, and the text stays clear of the printed header and footer. The preview shows it on the letterhead.</div>
+          <div class="field"><label>Date block starts at (mm from top)</label><input class="inp" type="number" min="58" max="90" step="1" data-s="topMm" value="${esc(S.topMm)}" style="max-width:90px"></div>
           <div class="field"><label>Bottom space (mm)</label><input class="inp" type="number" min="15" max="60" step="1" data-s="bottomMm" value="${esc(S.bottomMm)}" style="max-width:90px"></div>
-          <div class="muted" style="font-size:12px">Do a test print first; if your printer shifts the page, adjust these a few mm.</div>`
-          : `<div class="field"><label>CIT logo at the top</label><input type="checkbox" data-s="letterhead" ${S.letterhead ? "checked" : ""} style="flex:none;width:20px;height:20px"></div>`}
+          <div class="muted" style="font-size:12px">Do a test print first; if your printer shifts the page, move it down a few mm.</div>
           <details class="mprev"><summary>More wording (venue, notes, signature)</summary>
             <div class="field stack"><label>Venue</label><input class="inp" data-s="venue" value="${esc(S.venue)}"></div>
             <div class="field stack"><label>Pass mark note</label><input class="inp" data-s="passMark" value="${esc(S.passMark)}"></div>
@@ -132,7 +133,6 @@ function openTranscripts(batch) {
       save(); redraw(); toast("Standard wording restored");
     };
     $("#tBack").onclick = () => openResultMails(batch);
-    $("#tLayout").onclick = ev => { const b = ev.target.closest("[data-l]"); if (!b) return; S.layout = b.dataset.l; save(); redraw(); };
     $("#tMode").onclick = ev => { const b = ev.target.closest("[data-m]"); if (!b || b.disabled) return; DB.settings.sendMode = b.dataset.m; save(); redraw(); };
     $("#tSeg").onclick = ev => { const b = ev.target.closest("[data-f]"); if (b) { filter = b.dataset.f; redraw(); } };
     $("#tQ").oninput = ev => { q = ev.target.value; const pos = ev.target.selectionStart; redraw(); const i = $("#tQ"); i.focus(); i.setSelectionRange(pos, pos); };
