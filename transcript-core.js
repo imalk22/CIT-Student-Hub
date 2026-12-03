@@ -74,7 +74,7 @@
     const lh = true, n = row.results.length;   // always printed on the CIT letterhead paper
     const LINE = 1.2;                                     // Word "single" line for Aptos
     const bl = n > 6 ? 2 : n > 5 ? 3 : 4;                 // a blank line between blocks (pt), tighter for long lists
-    const rowLine = n > 6 ? 1.2 : n > 5 ? 1.25 : 1.4;      // table rows (1.5 lines in Word, tightened for 12pt text)
+    const rowLine = n > 6 ? 1.2 : n > 5 ? 1.22 : 1.3;      // table rows (1.5 lines in Word, tightened for 12pt text)
     // Word table: 0.5pt single borders, header row bold and at the top of the cell (6pt above), body rows plain
     const cell = `border:0.5pt solid #000;padding:0 5px;font-size:12pt;line-height:${rowLine};vertical-align:middle;font-weight:normal;`;
     const head = `border:0.5pt solid #000;padding:4pt 5px 2pt;font-size:12pt;line-height:${LINE};vertical-align:top;text-align:center;font-weight:bold;`;
@@ -100,7 +100,7 @@
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}
   </table>
   <div style="text-align:center;margin-top:${bl}pt">${passMarkHtml(P.passMark)}</div>
-  ${closing ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(closing, v))}</div>` : ""}
+  ${closing ? `<div style="font-weight:bold;margin-top:${bl + 6}pt">${esc(fill(closing, v))}</div>` : ""}
   <div style="text-align:justify;line-height:1.25;margin-top:${bl + 6}pt">${esc(P.notice)}</div>
   <div style="margin-top:${bl}pt">Yours faithfully,</div>
   <div class="tsig" style="flex:1 0 auto;min-height:16mm"></div>   <!-- signature space: all the room left on the page, at least 16 mm -->
