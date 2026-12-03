@@ -101,7 +101,7 @@
   </table>
   <div style="text-align:center;margin-top:${bl}pt">${passMarkHtml(P.passMark)}</div>
   ${closing ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(closing, v))}</div>` : ""}
-  <div style="text-align:justify;line-height:1.25;margin-top:${bl}pt">${esc(P.notice)}</div>
+  <div style="text-align:justify;line-height:1.25;margin-top:${bl + 6}pt">${esc(P.notice)}</div>
   <div style="margin-top:${bl}pt">Yours faithfully,</div>
   <div class="tsig" style="flex:1 0 auto;min-height:16mm"></div>   <!-- signature space: all the room left on the page, at least 16 mm -->
   <div>${esc(P.signName)}</div>
