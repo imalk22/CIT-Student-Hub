@@ -18,6 +18,8 @@ function trSettings(batch) {
     if (/^[A-Za-z]+\s*-\s*\d{4}$/.test(t.heldIn || "")) t.heldIn = t.heldIn.replace(/\s*-\s*/, " ");
     t.v = 4;
   }
+  // v5: a closing line for every result (Completed / Re-Referred / Referred / Fail / Absent) replaces the single completed line
+  if (t.v < 5) { delete t.completedLine; t.v = 5; }
   for (const k of Object.keys(d)) if (!(k in batch.transcript)) batch.transcript[k] = d[k];
   // always printed on the CIT letterhead paper: never the plain layout, never above the printed logo
   Object.assign(t, { layout: "letterhead", letterhead: false });
@@ -91,7 +93,7 @@ function openTranscripts(batch) {
           <div class="field stack"><label>Heading line 2</label><input class="inp" data-s="examName" value="${esc(S.examName)}" placeholder="ANALYST LEVEL II – (ENGLISH MEDIUM) 2025/B1"></div>
           <div class="field stack"><label>Heading line 3</label><input class="inp" data-s="examMonth" value="${esc(S.examMonth)}" placeholder="EXAMINATION - AUGUST 2026"></div>
           <div class="field stack"><label>"…examination held in"</label><input class="inp" data-s="heldIn" value="${esc(S.heldIn)}" placeholder="August 2026"></div>
-          <div class="field stack"><label>Level name (in the congratulation line)</label><input class="inp" data-s="levelName" value="${esc(S.levelName)}" placeholder="Analyst Level II"></div>
+          <div class="field stack"><label>Level name (in the email)</label><input class="inp" data-s="levelName" value="${esc(S.levelName)}" placeholder="Analyst Level II"></div>
           <small class="k" style="margin:10px 0 4px">Paper</small>
           <div class="muted" style="font-size:12.5px;margin:6px 0 2px">Print the PDFs on the CIT letterhead — no logo is added, and the text stays clear of the printed header and footer. The preview shows it on the letterhead.</div>
           <div class="field"><label>Date block starts at (mm from top)</label><input class="inp" type="number" min="58" max="90" step="1" data-s="topMm" value="${esc(S.topMm)}" style="max-width:90px"></div>
@@ -100,7 +102,11 @@ function openTranscripts(batch) {
           <details class="mprev"><summary>More wording (venue, notes, signature)</summary>
             <div class="field stack"><label>Venue</label><input class="inp" data-s="venue" value="${esc(S.venue)}"></div>
             <div class="field stack"><label>Pass mark note</label><input class="inp" data-s="passMark" value="${esc(S.passMark)}"></div>
-            <div class="field stack"><label>Line for completed students</label><textarea rows="2" data-s="completedLine">${esc(S.completedLine)}</textarea></div>
+            <div class="field stack"><label>Line for Completed</label><textarea rows="2" data-s="lineCompleted">${esc(S.lineCompleted)}</textarea></div>
+            <div class="field stack"><label>Line for Re-Referred</label><textarea rows="2" data-s="lineReReferred">${esc(S.lineReReferred)}</textarea></div>
+            <div class="field stack"><label>Line for Referred</label><textarea rows="2" data-s="lineReferred">${esc(S.lineReferred)}</textarea></div>
+            <div class="field stack"><label>Line for Fail</label><textarea rows="2" data-s="lineFailed">${esc(S.lineFailed)}</textarea></div>
+            <div class="field stack"><label>Line for Absent</label><textarea rows="2" data-s="lineAbsent">${esc(S.lineAbsent)}</textarea></div>
             <div class="field stack"><label>Notice</label><textarea rows="4" data-s="notice">${esc(S.notice)}</textarea></div>
             <div class="field stack"><label>Signed by</label><input class="inp" data-s="signName" value="${esc(S.signName)}"></div>
             <div class="field stack"><label>Title</label><input class="inp" data-s="signTitle" value="${esc(S.signTitle)}"></div>
@@ -129,7 +135,7 @@ function openTranscripts(batch) {
     $$("#sheet [data-s]").forEach(el => el.oninput = el.onchange = () => { S[el.dataset.s] = el.type === "checkbox" ? el.checked : el.value; saveSoon(); drawPreview(); });
     $("#tReset").onclick = () => {   // wording back to standard; keeps the date, exam name, month, held in and level
       const d = TR.defaults(batch);
-      for (const k of ["venue", "passMark", "completedLine", "notice", "signName", "signTitle", "signOrg", "letterhead", "topMm", "bottomMm"]) S[k] = d[k];
+      for (const k of ["venue", "passMark", "lineCompleted", "lineReReferred", "lineReferred", "lineFailed", "lineAbsent", "notice", "signName", "signTitle", "signOrg", "letterhead", "topMm", "bottomMm"]) S[k] = d[k];
       save(); redraw(); toast("Standard wording restored");
     };
     $("#tBack").onclick = () => openResultMails(batch);

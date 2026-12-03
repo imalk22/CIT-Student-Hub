@@ -28,7 +28,12 @@
       venue: "the Chartered Institute of Taxation of Sri Lanka, No 484, Havelock Road, Colombo 06",
       levelName: roman || "the",
       passMark: "The minimum passing mark for each examination paper is 50 out of 100.",
-      completedLine: "You have completed the {levelName} Examination. We congratulate on your outstanding achievement.",
+      // closing line by overall result (level in Roman numerals, e.g. "Analyst Level II")
+      lineCompleted: `You have Completed the ${roman || lvl} Examination. We congratulate you on your outstanding achievement.`,
+      lineReReferred: `You have Re-Referred the ${roman || lvl} Examination. The Institute hopes that you will do well at your next attempt.`,
+      lineReferred: `You have Referred the ${roman || lvl} Examination. The Institute hopes that you will do well at your next attempt.`,
+      lineFailed: `You have Failed the ${roman || lvl} Examination. The Institute hopes that you will do well at your next attempt.`,
+      lineAbsent: "You have been absent for the whole examination.",
       notice: "All results have been determined through a meticulous and rigorous evaluation process. In adherence to the Institute’s commitment to maintaining the highest standards of academic integrity, No requests for re-evaluation, re-scrutiny, or modifications of the published results will be entertained.",
       signName: "Prof. Kennedy D Gunawardana",
       signTitle: "Chief Executive Officer",
@@ -37,8 +42,19 @@
       letterhead: false,      // CIT logo at the top (plain page only)
       topMm: 60,              // letterhead: the Date block starts just below the printed logo block (ends ~57 mm)
       bottomMm: 34,           // letterhead: keep clear of the printed footer (starts ~268 mm)
-      v: 4,
+      v: 5,
     };
+  }
+
+  /* which closing line a student gets, from the Overall Result in the Excel */
+  function closingKey(row) {
+    const o = T(row.overall).toLowerCase();
+    if (/complet/.test(o)) return "lineCompleted";
+    if (/re-?\s*refer/.test(o)) return "lineReReferred";
+    if (/refer/.test(o)) return "lineReferred";
+    if (/fail/.test(o)) return "lineFailed";
+    if (/absent/.test(o)) return "lineAbsent";
+    return "";
   }
 
   const status = s => /^ab$/i.test(s) ? "Absent" : /^skip/i.test(s) ? "Not taken" : T(s) || "—";
@@ -52,24 +68,24 @@
   const FONT = "font-family:Aptos,'Aptos Display',Calibri,Carlito,'Segoe UI',Arial,sans-serif;";
   function page(batch, row, opts = {}) {
     const P = { ...defaults(batch), ...opts };
-    const completed = /complet/i.test(row.overall || "");
+    const closing = T(P[closingKey(row)] || "");
     const v = { levelName: P.levelName, name: row.name, index: row.index, studentNo: row.sid };
     const F = opts.font ? `font-family:${opts.font};` : FONT;
     const lh = true, n = row.results.length;   // always printed on the CIT letterhead paper
     const LINE = 1.2;                                     // Word "single" line for Aptos
-    const bl = n > 6 ? 3 : n > 5 ? 4 : 6;                 // a blank line between blocks (pt), tighter for long lists
+    const bl = n > 6 ? 3 : n > 5 ? 4 : 5;                 // a blank line between blocks (pt), tighter for long lists
     const rowLine = n > 6 ? 1.2 : n > 5 ? 1.25 : 1.4;      // table rows (1.5 lines in Word, tightened for 12pt text)
     // Word table: 0.5pt single borders, header row bold and at the top of the cell (6pt above), body rows plain
     const cell = `border:0.5pt solid #000;padding:0 5px;font-size:12pt;line-height:${rowLine};vertical-align:middle;font-weight:normal;`;
     const head = `border:0.5pt solid #000;padding:4pt 5px 2pt;font-size:12pt;line-height:${LINE};vertical-align:top;text-align:center;font-weight:bold;`;
     const top = Math.max(58, +P.topMm || 60), bottom = +P.bottomMm || 34;   // never above the printed logo (ends ~57 mm)
-    const pad = lh ? `${top}mm 16mm ${bottom - 2}mm 18mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
+    const pad = lh ? `${top}mm 16mm ${bottom + 2}mm 18mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
     const row3 = (k, val) => `<tr><td style="padding:0 8px 0 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:0 8px 0 0;vertical-align:top">:</td><td style="padding:0;vertical-align:top">${esc(val)}</td></tr>`;
     const H = `text-align:center;font-weight:bold;font-size:16pt;line-height:1.12`;
-    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:12pt;line-height:${LINE}">
+    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:12pt;line-height:${LINE};display:flex;flex-direction:column">
   ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
-  <table style="border-collapse:collapse;${F}font-size:12pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
+  <table style="align-self:flex-start;border-collapse:collapse;${F}font-size:12pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
   <div style="margin-top:${bl}pt;line-height:1.7">Dear Candidate,</div>
   <div style="${H}">EXAMINATION RESULTS</div>
   <div style="${H}">${esc(P.examName)}</div>
@@ -84,10 +100,10 @@
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}
   </table>
   <div style="text-align:center;margin-top:${bl}pt">${passMarkHtml(P.passMark)}</div>
-  ${completed && P.completedLine ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(P.completedLine, v))}</div>` : ""}
+  ${closing ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(closing, v))}</div>` : ""}
   <div style="text-align:justify;line-height:1.25;margin-top:${bl}pt">${esc(P.notice)}</div>
   <div style="margin-top:${bl}pt">Yours faithfully,</div>
-  <div style="height:${n > 5 ? 8 : 9}mm"></div>
+  <div class="tsig" style="flex:1 0 auto;min-height:12mm"></div>   <!-- signature space: all the room left on the page, at least 12 mm -->
   <div>${esc(P.signName)}</div>
   <div>${esc(P.signTitle)}</div>
   <div>${esc(P.signOrg)}</div>
@@ -154,6 +170,6 @@
   }
 
   const fileName = row => `${String(row.sid || row.index || row.name || "transcript").replace(/[\\/:*?"<>|]+/g, "-")} - Transcript.pdf`;
-  const api = { page, email, defaults, fileName, longDate };
+  const api = { page, email, defaults, fileName, longDate, closingKey };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Transcript = api;
 })(typeof window !== "undefined" ? window : globalThis);
