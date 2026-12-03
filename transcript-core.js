@@ -1,5 +1,5 @@
 /* CIT Student Hub — exam results transcript (letter) for one student, as an A4 page (no DOM; testable in Node).
- * Follows "Analyst 2 Result Sheet Structure" (Word): Aptos 11pt, headings Aptos 14pt bold, Date / Reg. No. / Student Name,
+ * Follows "Analyst 2 Result Sheet Structure" (Word): Aptos 12pt (template 11pt, enlarged as asked), headings Aptos 16pt bold, Date / Reg. No. / Student Name,
  * EXAMINATION RESULTS + two heading lines, Index No + Overall Result, the marks table (Subject Code · Description ·
  * Marks (100%) · Subject Status), pass-mark note, congratulation line when completed, re-evaluation notice, signature.
  * The date, exam name, month and "held in" text are set per exam. */
@@ -46,7 +46,7 @@
   const overallText = row => { const o = T(row.overall); return o ? o.toUpperCase() : "—"; };
 
   /* one A4 page (HTML string with class "page" so the PDF maker picks it up).
-     Fonts and spacing follow the Word template: Aptos 11pt single-spaced, headings 14pt bold, the "We herewith…" and
+     Fonts and spacing follow the Word template: Aptos 12pt single-spaced, headings 16pt bold, the "We herewith…" and
      notice paragraphs at 1.15 lines, table rows at 1.5 lines, blank lines between the blocks.
      opts.preview = true shows the letterhead behind it (screen preview only — never in the PDF). */
   const FONT = "font-family:Aptos,'Aptos Display',Calibri,Carlito,'Segoe UI',Arial,sans-serif;";
@@ -57,37 +57,37 @@
     const F = opts.font ? `font-family:${opts.font};` : FONT;
     const lh = true, n = row.results.length;   // always printed on the CIT letterhead paper
     const LINE = 1.2;                                     // Word "single" line for Aptos
-    const bl = n > 6 ? 5 : n > 5 ? 6 : 8;                 // a blank line between blocks (pt), tighter for long lists
-    const rowLine = n > 6 ? 1.25 : n > 5 ? 1.4 : 1.6;      // table rows: 1.5 lines in Word
+    const bl = n > 6 ? 3 : n > 5 ? 4 : 6;                 // a blank line between blocks (pt), tighter for long lists
+    const rowLine = n > 6 ? 1.2 : n > 5 ? 1.25 : 1.4;      // table rows (1.5 lines in Word, tightened for 12pt text)
     // Word table: 0.5pt single borders, header row bold and at the top of the cell (6pt above), body rows plain
-    const cell = `border:0.5pt solid #000;padding:0 5px;font-size:11pt;line-height:${rowLine};vertical-align:middle;font-weight:normal;`;
-    const head = `border:0.5pt solid #000;padding:6pt 5px 2pt;font-size:11pt;line-height:${LINE};vertical-align:top;text-align:center;font-weight:bold;`;
+    const cell = `border:0.5pt solid #000;padding:0 5px;font-size:12pt;line-height:${rowLine};vertical-align:middle;font-weight:normal;`;
+    const head = `border:0.5pt solid #000;padding:4pt 5px 2pt;font-size:12pt;line-height:${LINE};vertical-align:top;text-align:center;font-weight:bold;`;
     const top = Math.max(58, +P.topMm || 60), bottom = +P.bottomMm || 34;   // never above the printed logo (ends ~57 mm)
-    const pad = lh ? `${top}mm 18mm ${bottom}mm 20mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
+    const pad = lh ? `${top}mm 16mm ${bottom - 2}mm 18mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
     const row3 = (k, val) => `<tr><td style="padding:0 8px 0 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:0 8px 0 0;vertical-align:top">:</td><td style="padding:0;vertical-align:top">${esc(val)}</td></tr>`;
-    const H = `text-align:center;font-weight:bold;font-size:14pt;line-height:${LINE}`;
-    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:11pt;line-height:${LINE}">
+    const H = `text-align:center;font-weight:bold;font-size:16pt;line-height:1.12`;
+    return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:12pt;line-height:${LINE}">
   ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
-  <table style="border-collapse:collapse;${F}font-size:11pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
-  <div style="margin-top:${bl}pt;line-height:2">Dear Candidate,</div>
+  <table style="border-collapse:collapse;${F}font-size:12pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
+  <div style="margin-top:${bl}pt;line-height:1.7">Dear Candidate,</div>
   <div style="${H}">EXAMINATION RESULTS</div>
   <div style="${H}">${esc(P.examName)}</div>
   <div style="${H}">${esc(P.examMonth)}</div>
   <div style="text-align:center;font-weight:bold">Index No: ${esc(row.index || "")}</div>
   <div style="text-align:center;font-weight:bold;margin-top:${bl}pt">Overall Result: ${esc(overallText(row))}</div>
-  <div style="text-align:justify;line-height:1.38;margin-top:${bl}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
+  <div style="text-align:justify;line-height:1.25;margin-top:${bl}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
   <div style="margin-top:${bl}pt">The results are stated against the respective subjects.</div>
   <table data-pdfgrid="0.5" style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${bl}pt;${F}">
     <colgroup><col style="width:11.8%"><col style="width:50%"><col style="width:11.8%"><col style="width:26.4%"></colgroup>
-    <tr style="height:${n > 5 ? 32 : 37}pt"><th style="${head}">Subject Code</th><th style="${head}">Description of the Subjects</th><th style="${head}">Marks (100%)</th><th style="${head}">Subject Status</th></tr>
+    <tr style="height:${n > 5 ? 30 : 33}pt"><th style="${head}">Subject Code</th><th style="${head}">Description of the Subjects</th><th style="${head}">Marks (100%)</th><th style="${head}">Subject Status</th></tr>
     ${row.results.map(r => `<tr><td style="${cell}text-align:center;white-space:nowrap">${esc(T(r.code))}</td><td style="${cell}text-align:left">${esc(r.name)}</td><td style="${cell}text-align:center">${esc(markText(r.marks))}</td><td style="${cell}text-align:center">${esc(status(r.status))}</td></tr>`).join("")}
   </table>
   <div style="text-align:center;margin-top:${bl}pt">${passMarkHtml(P.passMark)}</div>
   ${completed && P.completedLine ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(P.completedLine, v))}</div>` : ""}
-  <div style="text-align:justify;line-height:1.38;margin-top:${bl}pt">${esc(P.notice)}</div>
+  <div style="text-align:justify;line-height:1.25;margin-top:${bl}pt">${esc(P.notice)}</div>
   <div style="margin-top:${bl}pt">Yours faithfully,</div>
-  <div style="height:${n > 5 ? 11 : 12}mm"></div>
+  <div style="height:${n > 5 ? 8 : 9}mm"></div>
   <div>${esc(P.signName)}</div>
   <div>${esc(P.signTitle)}</div>
   <div>${esc(P.signOrg)}</div>
