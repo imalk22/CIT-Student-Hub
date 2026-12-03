@@ -73,20 +73,20 @@
     const F = opts.font ? `font-family:${opts.font};` : FONT;
     const lh = true, n = row.results.length;   // always printed on the CIT letterhead paper
     const LINE = 1.2;                                     // Word "single" line for Aptos
-    const bl = n > 6 ? 3 : n > 5 ? 4 : 5;                 // a blank line between blocks (pt), tighter for long lists
+    const bl = n > 6 ? 2 : n > 5 ? 3 : 4;                 // a blank line between blocks (pt), tighter for long lists
     const rowLine = n > 6 ? 1.2 : n > 5 ? 1.25 : 1.4;      // table rows (1.5 lines in Word, tightened for 12pt text)
     // Word table: 0.5pt single borders, header row bold and at the top of the cell (6pt above), body rows plain
     const cell = `border:0.5pt solid #000;padding:0 5px;font-size:12pt;line-height:${rowLine};vertical-align:middle;font-weight:normal;`;
     const head = `border:0.5pt solid #000;padding:4pt 5px 2pt;font-size:12pt;line-height:${LINE};vertical-align:top;text-align:center;font-weight:bold;`;
     const top = Math.max(58, +P.topMm || 60), bottom = +P.bottomMm || 34;   // never above the printed logo (ends ~57 mm)
-    const pad = lh ? `${top}mm 16mm ${bottom + 2}mm 18mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
+    const pad = lh ? `${top}mm 16mm ${bottom}mm 18mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
     const row3 = (k, val) => `<tr><td style="padding:0 8px 0 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:0 8px 0 0;vertical-align:top">:</td><td style="padding:0;vertical-align:top">${esc(val)}</td></tr>`;
     const H = `text-align:center;font-weight:bold;font-size:16pt;line-height:1.12`;
     return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:12pt;line-height:${LINE};display:flex;flex-direction:column">
   ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
   <table style="align-self:flex-start;border-collapse:collapse;${F}font-size:12pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
-  <div style="margin-top:${bl}pt;line-height:1.7">Dear Candidate,</div>
+  <div style="margin-top:${bl}pt;line-height:1.5">Dear Candidate,</div>
   <div style="${H}">EXAMINATION RESULTS</div>
   <div style="${H}">${esc(P.examName)}</div>
   <div style="${H}">${esc(P.examMonth)}</div>
@@ -103,7 +103,7 @@
   ${closing ? `<div style="font-weight:bold;margin-top:${bl}pt">${esc(fill(closing, v))}</div>` : ""}
   <div style="text-align:justify;line-height:1.25;margin-top:${bl}pt">${esc(P.notice)}</div>
   <div style="margin-top:${bl}pt">Yours faithfully,</div>
-  <div class="tsig" style="flex:1 0 auto;min-height:12mm"></div>   <!-- signature space: all the room left on the page, at least 12 mm -->
+  <div class="tsig" style="flex:1 0 auto;min-height:16mm"></div>   <!-- signature space: all the room left on the page, at least 16 mm -->
   <div>${esc(P.signName)}</div>
   <div>${esc(P.signTitle)}</div>
   <div>${esc(P.signOrg)}</div>

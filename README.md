@@ -214,7 +214,7 @@ In **Exam results**, open a result list and click **Transcripts**.
   - The preview shows the transcript on the letterhead, but the letterhead is never put into the PDF.
   - **Date block starts at** and **Bottom space** (mm) fine-tune the position after a test print.
   - The marks table is like the Word template: bold headings at the top of the header row, plain rows, thin borders.
-  - The signature block sits at the bottom, just above the footer, so the space for signing is all the room left on the page (at least 12 mm).
+  - The signature block sits at the bottom, just above the footer, so the space for signing is all the room left on the page (at least 16 mm).
 - **Set per exam:** letter date, exam name, exam month, "held in" text and level name. The venue, notes and signature are under **More wording**.
 - **Each transcript:** Aptos as in the Word template: text 12pt, the three heading lines 16pt bold; Date, Reg. No., Student Name; the EXAMINATION RESULTS heading with lines 2 and 3 (e.g. "ANALYST LEVEL II – (ENGLISH MEDIUM) 2025/B1" / "EXAMINATION - AUGUST 2026"); Index No and Overall Result; the marks table; the pass-mark note; a closing line for each result (Completed, Re-Referred, Referred, Fail, Absent — editable per exam); the notice; and the CEO's signature. One A4 page each.
 - **Aptos font:** the PDF can only use Aptos if it is installed on the computer making it. If it is not, the Transcripts screen shows a warning; install the free "Microsoft Aptos Fonts" download from Microsoft and reopen the browser.
