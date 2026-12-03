@@ -25,8 +25,9 @@ function cardFileName(c, used) {
   return name;
 }
 
-/* render A4 card pages (HTML strings) → PDF Blob, in the browser */
-async function pagesToPdf(pages) {
+/* render A4 pages (HTML strings) → PDF Blob, in the browser.
+   With `into` ({ doc, count }) the pages are added to that one open PDF instead (used for "all in one PDF"). */
+async function pagesToPdf(pages, into) {
   await Promise.all([loadLib("html2canvas"), loadLib("jspdf")]);
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-10000px;top:0;width:210mm;background:#fff;z-index:-1";
@@ -35,13 +36,14 @@ async function pagesToPdf(pages) {
   try {
     await Promise.all($$("img", host).map(img => img.complete ? 0 : new Promise(r => { img.onload = img.onerror = r; })));
     if (document.fonts?.ready) await document.fonts.ready;
-    const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
+    const pdf = into?.doc || new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
     const els = $$(".page", host);
     for (let i = 0; i < els.length; i++) {
       const canvas = await window.html2canvas(els[i], { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
-      if (i) pdf.addPage();
+      if (i || into?.count) pdf.addPage();
       pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, 297, undefined, "FAST");
     }
+    if (into) { into.count += els.length; return null; }
     return pdf.output("blob");
   } finally { host.remove(); }
 }

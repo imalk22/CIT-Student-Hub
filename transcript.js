@@ -202,10 +202,11 @@ async function downloadAllTranscripts(batch, how) {
       <div class="typecards">
         <button class="typecard on" data-m="zip"><span class="ic" style="background:var(--purple)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M12 4v4M12 10v2M12 14v2"/></svg></span><b>One ZIP file</b><span>Open it and every student has their own transcript PDF inside.</span></button>
         <button class="typecard" data-m="files"><span class="ic" style="background:var(--blue)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13h7M9 17h7"/></svg></span><b>Separate PDF files</b><span>Saved straight to Downloads. If the browser asks “download multiple files”, choose <b>Allow</b>.</span></button>
+        <button class="typecard" data-m="one"><span class="ic" style="background:var(--green)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h7M9 13h7M9 17h7"/></svg></span><b>All in one PDF</b><span>One PDF with every student's transcript, one page each — easy to print in one go on the letterhead.</span></button>
       </div>
       <div class="actions" style="justify-content:space-between"><button class="btn" id="dBack">‹ Back</button><button class="btn primary" id="dGo">Download ZIP (${plural(list.length, "PDF")})</button></div>`);
     let m = "zip";
-    $("#sheet .typecards").onclick = ev => { const b = ev.target.closest("[data-m]"); if (!b) return; m = b.dataset.m; $$("#sheet .typecard").forEach(x => x.classList.toggle("on", x === b)); $("#dGo").textContent = m === "zip" ? `Download ZIP (${plural(list.length, "PDF")})` : `Download ${plural(list.length, "PDF")}`; };
+    $("#sheet .typecards").onclick = ev => { const b = ev.target.closest("[data-m]"); if (!b) return; m = b.dataset.m; $$("#sheet .typecard").forEach(x => x.classList.toggle("on", x === b)); $("#dGo").textContent = m === "zip" ? `Download ZIP (${plural(list.length, "PDF")})` : m === "one" ? `Download one PDF (${plural(list.length, "page")})` : `Download ${plural(list.length, "PDF")}`; };
     $("#dBack").onclick = () => openTranscripts(batch);
     $("#dGo").onclick = () => downloadAllTranscripts(batch, m);
     return;
@@ -218,17 +219,19 @@ async function downloadAllTranscripts(batch, how) {
   $("#dBack").onclick = () => openTranscripts(batch);
   try {
     let zip = null; if (how === "zip") { await loadLib("jszip"); zip = new window.JSZip(); }
+    let one = null; if (how === "one") { await Promise.all([loadLib("html2canvas"), loadLib("jspdf")]); one = { doc: new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true }), count: 0 }; }
     const used = new Set(); let done = 0, bad = 0;
     for (const r of list) {
       if (stop || !$("#sheet").classList.contains("on")) break;
       let name = TR.fileName(r), n = 2; while (used.has(name.toLowerCase())) name = TR.fileName(r).replace(/\.pdf$/i, ` (${n++}).pdf`); used.add(name.toLowerCase());
       $("#zT").textContent = `Making ${done + 1} of ${list.length} · ${name}`;
-      try { const pdf = await trPdf(batch, r); if (zip) zip.file(name, pdf); else { download(name, pdf); await new Promise(ok => setTimeout(ok, 350)); } }
+      try { if (one) await pagesToPdf(trPages(batch, r), one); else { const pdf = await trPdf(batch, r); if (zip) zip.file(name, pdf); else { download(name, pdf); await new Promise(ok => setTimeout(ok, 350)); } } }
       catch (e) { bad++; if (/load the PDF tools/.test(e.message)) { $("#zT").textContent = e.message; return; } }
       done++; $("#zBar").style.width = (100 * done / list.length) + "%";
     }
+    if (one && one.count) { $("#zT").textContent = "Saving the PDF…"; download(`Transcripts - ${String(batch.title).slice(0, 80)} - all ${one.count}.pdf`, one.doc.output("blob")); }
     if (zip) { $("#zT").textContent = "Packing the ZIP…"; download(`Transcripts - ${String(batch.title).slice(0, 80)}.zip`, await zip.generateAsync({ type: "blob", compression: "STORE" })); }
-    $("#zT").textContent = `${zip ? "Downloaded a ZIP with" : "Saved"} ${plural(done - bad, "transcript")}${bad ? ` · ${bad} failed` : ""}${done < list.length ? ` · ${list.length - done} skipped` : ""}`;
+    $("#zT").textContent = `${zip ? "Downloaded a ZIP with" : one ? "Downloaded one PDF with" : "Saved"} ${plural(done - bad, "transcript")}${bad ? ` · ${bad} failed` : ""}${done < list.length ? ` · ${list.length - done} skipped` : ""}`;
     $("#zStop")?.remove();
   } catch (e) { $("#zT").textContent = e.message; }
 }
