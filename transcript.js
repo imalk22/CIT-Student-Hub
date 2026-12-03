@@ -23,7 +23,8 @@ function trSettings(batch) {
   for (const k of Object.keys(d)) if (!(k in batch.transcript)) batch.transcript[k] = d[k];
   // always printed on the CIT letterhead paper: never the plain layout, never above the printed logo
   Object.assign(t, { layout: "letterhead", letterhead: false });
-  if (!(+t.topMm >= 58)) t.topMm = 60;
+  if (t.v < 6) { if (+t.topMm === 60 || !t.topMm) t.topMm = d.topMm; t.v = 6; }   // v6: Date block moved up beside the logo
+  if (!(+t.topMm >= 40)) t.topMm = d.topMm;
   return batch.transcript;
 }
 /* the Word template uses Aptos; the PDF can only use it if it is installed on this computer */
@@ -96,7 +97,7 @@ function openTranscripts(batch) {
           <div class="field stack"><label>Level name (in the email)</label><input class="inp" data-s="levelName" value="${esc(S.levelName)}" placeholder="Analyst Level II"></div>
           <small class="k" style="margin:10px 0 4px">Paper</small>
           <div class="muted" style="font-size:12.5px;margin:6px 0 2px">Print the PDFs on the CIT letterhead — no logo is added, and the text stays clear of the printed header and footer. The preview shows it on the letterhead.</div>
-          <div class="field"><label>Date block starts at (mm from top)</label><input class="inp" type="number" min="58" max="90" step="1" data-s="topMm" value="${esc(S.topMm)}" style="max-width:90px"></div>
+          <div class="field"><label>Date block starts at (mm from top)</label><input class="inp" type="number" min="40" max="90" step="1" data-s="topMm" value="${esc(S.topMm)}" style="max-width:90px"></div>
           <div class="field"><label>Bottom space (mm)</label><input class="inp" type="number" min="15" max="60" step="1" data-s="bottomMm" value="${esc(S.bottomMm)}" style="max-width:90px"></div>
           <div class="muted" style="font-size:12px">Do a test print first; if your printer shifts the page, move it down a few mm.</div>
           <details class="mprev"><summary>More wording (venue, notes, signature)</summary>

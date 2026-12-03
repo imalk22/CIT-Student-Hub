@@ -40,9 +40,9 @@
       signOrg: "Chartered Institute of Taxation of Sri Lanka",
       layout: "letterhead",   // "letterhead" = printed on CIT letterhead paper (no logo); "plain" = plain page
       letterhead: false,      // CIT logo at the top (plain page only)
-      topMm: 60,              // letterhead: the Date block starts just below the printed logo block (ends ~57 mm)
+      topMm: 50,              // letterhead: Date + Reg. No. sit left of the printed logo; the Student Name line starts just below it (~57 mm)
       bottomMm: 34,           // letterhead: keep clear of the printed footer (starts ~268 mm)
-      v: 5,
+      v: 6,
     };
   }
 
@@ -78,7 +78,7 @@
     // Word table: 0.5pt single borders, header row bold and at the top of the cell (6pt above), body rows plain
     const cell = `border:0.5pt solid #000;padding:0 5px;font-size:12pt;line-height:${rowLine};vertical-align:middle;font-weight:normal;`;
     const head = `border:0.5pt solid #000;padding:4pt 5px 2pt;font-size:12pt;line-height:${LINE};vertical-align:top;text-align:center;font-weight:bold;`;
-    const top = Math.max(58, +P.topMm || 60), bottom = +P.bottomMm || 34;   // never above the printed logo (ends ~57 mm)
+    const top = Math.max(40, +P.topMm || 50), bottom = +P.bottomMm || 34;   // the Date block sits left of the logo; the headings come below it
     const pad = lh ? `${top}mm 16mm ${bottom}mm 18mm` : `${P.letterhead ? "9mm" : "25.4mm"} 24.3mm 10mm 25.4mm`;
     const bg = lh && P.preview ? "background:#fff url('assets/letterhead-preview.jpg') top left/100% 100% no-repeat;" : "";
     const row3 = (k, val) => `<tr><td style="padding:0 8px 0 0;white-space:nowrap;vertical-align:top">${k}</td><td style="padding:0 8px 0 0;vertical-align:top">:</td><td style="padding:0;vertical-align:top">${esc(val)}</td></tr>`;
@@ -86,13 +86,13 @@
     return `<div class="page tpage" style="${F}${bg}padding:${pad};color:#000;font-size:12pt;line-height:${LINE};display:flex;flex-direction:column">
   ${!lh && P.letterhead ? `<div style="text-align:center;margin-bottom:4mm"><img src="assets/logo.png" alt="" style="height:17mm"></div>` : ""}
   <table style="align-self:flex-start;border-collapse:collapse;${F}font-size:12pt;line-height:${LINE}">${row3("Date", longDate(P.date))}${row3("Reg. No.", row.sid || "")}${row3("Student Name", row.name || "")}</table>
-  <div style="margin-top:${bl}pt;line-height:1.5">Dear Candidate,</div>
+  <div style="margin-top:12pt;line-height:1.5">Dear Candidate,</div>
   <div style="${H}">EXAMINATION RESULTS</div>
   <div style="${H}">${esc(P.examName)}</div>
   <div style="${H}">${esc(P.examMonth)}</div>
   <div style="text-align:center;font-weight:bold">Index No: ${esc(row.index || "")}</div>
   <div style="text-align:center;font-weight:bold;margin-top:${bl}pt">Overall Result: ${esc(overallText(row))}</div>
-  <div style="text-align:justify;line-height:1.25;margin-top:${bl}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${esc(P.venue)}.</div>
+  <div style="text-align:justify;line-height:1.25;margin-top:${bl + 6}pt">We herewith confirm the following marks obtained by you at the above examination held in ${esc(P.heldIn)} at ${keepTogether(esc(P.venue))}.</div>
   <div style="margin-top:${bl}pt">The results are stated against the respective subjects.</div>
   <table data-pdfgrid="0.5" style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:${bl}pt;${F}">
     <colgroup><col style="width:11.8%"><col style="width:50%"><col style="width:11.8%"><col style="width:26.4%"></colgroup>
@@ -109,6 +109,8 @@
   <div>${esc(P.signOrg)}</div>
 </div>`;
   }
+  // "Colombo 06" never splits over two lines
+  const keepTogether = t => t.replace(/\b(Colombo)\s+(\d+)/gi, "<span style=\"white-space:nowrap\">$1 $2</span>");
   // "…is 50 out of 100." with the two numbers in bold, as in the template
   const passMarkHtml = t => esc(t).replace(/\b(\d+)(\s+out of\s+)(\d+)\b/i, "<b>$1</b>$2<b>$3</b>");
 

@@ -209,7 +209,7 @@ In the **Exam results** tab (sidebar, or **Results** in the bottom bar), drop th
 
 In **Exam results**, open a result list and click **Transcripts**.
 - **Always printed on the CIT letterhead:** the PDFs contain only the text, with **no logo, header or footer**, for printing on CIT letterhead paper. There is no plain-paper option.
-  - Date, Reg. No., Student Name and "Dear Candidate" start at 60 mm from the top, below the printed logo (never higher than 58 mm).
+  - Date, Reg. No., Student Name and "Dear Candidate" start at 50 mm from the top: Date and Reg. No. sit left of the printed logo, the Student Name line starts just below it.
   - The text ends well above the printed footer (Council members).
   - The preview shows the transcript on the letterhead, but the letterhead is never put into the PDF.
   - **Date block starts at** and **Bottom space** (mm) fine-tune the position after a test print.
