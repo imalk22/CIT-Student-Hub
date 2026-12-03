@@ -67,3 +67,28 @@ renderMemberProfile = function (m) {
     ${ringStat(Math.min(100, 10 * active), "var(--orange)", String(active), "Years as member")}
   </div>`);
 };
+
+/* ---------- new version check: if the website was updated while this page stayed open, offer a one-click reload ---------- */
+(function () {
+  const mine = (document.querySelector('script[src*="shell.js?v="]')?.getAttribute("src") || "").split("v=")[1];
+  if (!mine || location.protocol === "file:") return;
+  let shown = false;
+  async function check() {
+    if (shown || document.hidden) return;
+    try {
+      const html = await (await fetch("./?vc=" + Date.now(), { cache: "no-store", credentials: "same-origin" })).text();
+      const live = (html.match(/shell\.js\?v=([\w-]+)/) || [])[1];
+      if (live && live !== mine) {
+        shown = true;
+        const bar = document.createElement("div");
+        bar.id = "newVersion";
+        bar.innerHTML = `<span>A new version of the Student Hub is ready.</span><button type="button">Reload now</button>`;
+        bar.querySelector("button").onclick = () => location.reload();
+        document.body.appendChild(bar);
+      }
+    } catch { /* offline — try again later */ }
+  }
+  setInterval(check, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  window.addEventListener("focus", check);
+})();
