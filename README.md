@@ -243,3 +243,11 @@ The Excel files in `student-hub/data-files/` load automatically every time the a
 - PDFs are made with the Edge or Chrome already installed on the computer, so they match the printed card exactly.
 - Data is kept in the browser's database (IndexedDB) on this computer. That gives you gigabytes of space instead of the old ~5 MB limit, and the Data tab shows how much is used. Data saved by the older version is moved across automatically the first time the app opens. Use **Data → Download backup** to move it to another computer.
 - The supervisor PIN only stops casual approvals in this browser. It is not real security.
+
+## Exam check (course fee + student renewal)
+
+The **Check** tab answers two questions at the exam door, from Xero only: is the **course fee** fully paid (no unpaid invoice in accounts 884–887), and is the **student renewal** up to date (no unpaid invoice in account 889 / 221; the latest paid year is shown). Nothing else about the student is shown, and nothing is written to Xero.
+
+- **QR cards:** Check → *QR cards* → pick an admission list or *All students* → **Make QR sheet** → Print. Each card has the student's name, number and a QR code.
+- **Scanning:** the QR opens `https://cit-student-hub.vercel.app/?check=<student no>`. Staff sign in once on their phone (the usual Hub password); after that each scan opens the answer straight away.
+- The Xero sync now also reads **paid** renewals (from 1 January last year), so "up to date" can be shown. Press **Sync Xero** on the Finance page once after updating.
