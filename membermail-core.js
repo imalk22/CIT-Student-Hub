@@ -49,6 +49,22 @@
       `Please use your membership number (${v.no}) as the payment reference.`, "",
       paidLine, "", P.signoff, P.signName, P.signOrg].join("\n");
 
+    // short, neat version for the email-app link (Outlook opens straight away, no download).
+    // An email link can only carry plain text, so this uses lines and symbols instead of colours, and stays short
+    // enough for Outlook to accept it.
+    const RULE = "━━━━━━━━━━━━━━";
+    const mailText = [dear, "", msg, "",
+      `Membership No: ${v.no}${v.type ? " (" + v.type + ")" : ""}`, "",
+      `📋 ${data.source === "xero" ? "OUTSTANDING INVOICES" : "OUTSTANDING FEES"}`, RULE,
+      ...lines.slice(0, 10).map(l => `▸ ${l.a}${l.c ? " (due " + l.c + ")" : ""} – ${rs(l.d)}${l.late ? " ⚠" : ""}`),
+      ...(lines.length > 10 ? [`▸ … and ${lines.length - 10} more`] : []),
+      RULE, `💰 TOTAL DUE: ${rs(data.total)}`, "",
+      "💳 PAYMENT OPTIONS", "",
+      "1. Online Payment", `🔗 ${payUrl}`, "",
+      "2. Bank Transfer / Direct Deposit", `Bank: ${bank}`, `Account Name: ${P.accountName}`, `Account No.: ${P.account}`, `Branch: ${branch}`, "",
+      `Please use your membership number (${v.no}) as the payment reference.`, "",
+      paidLine, "", P.signoff, P.signName, P.signOrg].join("\n");
+
     // HTML — tables + inline styles only, so it looks the same in Outlook, Gmail and on phones
     const F = "font-family:Arial,Helvetica,sans-serif;", BLUE = "#0b4aa2", NAVY = "#08306b", GOLD = "#d4a537", INK = "#1f2937", MUTED = "#6b7280", LINE = "#e5e7eb";
     const isX = data.source === "xero", nLate = lines.filter(l => l.late).length;
@@ -172,7 +188,7 @@
     </table>
   </td></tr>
 </table>`;
-    return { subject, text, html };
+    return { subject, text, html, mailText };
   }
 
   const api = { compose, DEFAULT_TPL };

@@ -353,17 +353,12 @@ function renderMemberProfile(m) {
     if (await copyStyled(msg.html, msg.text)) toast("Styled reminder copied — paste it in Outlook / Gmail (Ctrl+V). WhatsApp gets the plain text.");
     else copyText(msg.text, "Reminder copied — paste it in email or WhatsApp");
   };
-  // the colourful reminder itself — never the plain-text email link.
-  // Microsoft 365 set up → sends straight away; otherwise → a ready Outlook email (opens by itself once Chrome is set to "Always open")
+  // Email reminder: Outlook opens straight away (email link, nothing downloads) with the neat reminder + payment options
   if ($("#mRemMail")) $("#mRemMail").onclick = async e => {
     e.preventDefault();
-    const msg = profileReminder(m), auto = SERVER && SERVER.mode !== "none";
-    if (auto && !confirm(`Send the reminder to ${m.name} (${msg.to})?`)) return;
-    try {
-      const how = await deliverMemberEmail(msg, auto ? "auto" : "outlook");
-      DB.memberReminders ||= {}; DB.memberReminders[m.no] = { at: Date.now(), mode: how === "outlook" ? "outlook" : "auto", amount: acct(m).total, source: "fees" }; saveSoon();
-      toast(how === "outlook" ? "Outlook email ready — it opens with the full design. Press Send." : `Reminder sent to ${m.name}`);
-    } catch (err) { toast("Failed: " + err.message); }
+    const msg = profileReminder(m);
+    await deliverMemberEmail(msg, "mailto");
+    DB.memberReminders ||= {}; DB.memberReminders[m.no] = { at: Date.now(), mode: "mailto", amount: acct(m).total, source: "fees" }; saveSoon();
   };
   $$("#v-mprof [data-copy]").forEach(b => b.onclick = e => { e.preventDefault(); copyText(b.dataset.copy, "Copied " + b.dataset.copy); });
 }
