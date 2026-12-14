@@ -285,21 +285,6 @@ function openMember(no) {
   currentTab = "mem"; $$(".tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === "mem")); moveGlider();
   renderMemberProfile(m); scrollTo({ top: 0 });
 }
-function reminderText(m) {
-  const a = acct(m), CY = CUR_YEAR();
-  const lines = m.years.filter(y => y.due > 0).map(y => `  • ${yLabel(y)}: ${rs(y.due)}`);
-  return `Dear ${m.title ? m.title + " " : ""}${m.name},
-
-This is a kind reminder about your ${m.type} Membership subscription with the Chartered Institute of Taxation of Sri Lanka (Membership No ${MC.prettyNo(m.no)}).
-
-Our records show the following outstanding:
-${lines.join("\n")}
-Total due: ${rs(a.total)}
-
-If you have already paid, please share the payment details so we can update our records. Thank you.
-
-Chartered Institute of Taxation of Sri Lanka`;
-}
 function renderMemberProfile(m) {
   const a = acct(m), w = webFor(m), CY = CUR_YEAR(), hue = color(m.name);
   const pays = (DB.members?.payments || []).filter(p => p.no === m.no).sort((x, y) => y.date.localeCompare(x.date));
@@ -326,7 +311,7 @@ function renderMemberProfile(m) {
       </div>
       <div class="answer"><div class="ans-k">Membership fees</div><div class="ans-t">${esc(answer)}</div>
         <div class="ans-acts">
-          ${a.total > 0 ? `<button class="btn small primary" id="mRem">${I.copy}Copy reminder</button>${emails[0] ? `<a class="btn small" href="mailto:${esc(emails.join(","))}?subject=${encodeURIComponent("Membership subscription reminder – " + MC.prettyNo(m.no))}&body=${encodeURIComponent(reminderText(m))}">${I.mail}Email reminder</a>` : ""}` : ""}
+          ${a.total > 0 ? `<button class="btn small primary" id="mRem">${I.copy}Copy reminder</button>${emails[0] ? `<a class="btn small" id="mRemMail" href="#">${I.mail}Email reminder</a>` : ""}` : ""}
           ${ph ? `<a class="btn small" href="https://wa.me/94${ph}" target="_blank" rel="noopener">${I.wa}WhatsApp</a>` : ""}
           <a class="btn small" href="https://citsl.lk/${m.type === "Fellow" ? "fellow" : "associate"}-members" target="_blank" rel="noopener">citsl.lk ↗</a>
         </div></div>
@@ -362,7 +347,24 @@ function renderMemberProfile(m) {
     </div>`;
   fx($("#v-mprof"), ".lg-y");
   $("#mBack").onclick = () => tab("mem");
-  if ($("#mRem")) $("#mRem").onclick = () => copyText(reminderText(m), "Reminder copied — paste it in email or WhatsApp");
+  // styled reminder with the payment options — same email as Members → Reminders
+  if ($("#mRem")) $("#mRem").onclick = async () => {
+    const msg = profileReminder(m);
+    if (await copyStyled(msg.html, msg.text)) toast("Styled reminder copied — paste it in Outlook / Gmail (Ctrl+V). WhatsApp gets the plain text.");
+    else copyText(msg.text, "Reminder copied — paste it in email or WhatsApp");
+  };
+  // the colourful reminder itself — never the plain-text email link.
+  // Microsoft 365 set up → sends straight away; otherwise → a ready Outlook email (opens by itself once Chrome is set to "Always open")
+  if ($("#mRemMail")) $("#mRemMail").onclick = async e => {
+    e.preventDefault();
+    const msg = profileReminder(m), auto = SERVER && SERVER.mode !== "none";
+    if (auto && !confirm(`Send the reminder to ${m.name} (${msg.to})?`)) return;
+    try {
+      const how = await deliverMemberEmail(msg, auto ? "auto" : "outlook");
+      DB.memberReminders ||= {}; DB.memberReminders[m.no] = { at: Date.now(), mode: how === "outlook" ? "outlook" : "auto", amount: acct(m).total, source: "fees" }; saveSoon();
+      toast(how === "outlook" ? "Outlook email ready — it opens with the full design. Press Send." : `Reminder sent to ${m.name}`);
+    } catch (err) { toast("Failed: " + err.message); }
+  };
   $$("#v-mprof [data-copy]").forEach(b => b.onclick = e => { e.preventDefault(); copyText(b.dataset.copy, "Copied " + b.dataset.copy); });
 }
 

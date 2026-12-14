@@ -30,6 +30,28 @@ function memberMailFor(d, source) {
   return { ...msg, to: emails[0] || "", cc: emails[1] || undefined, fileBase: MC.prettyNo(d.m.no).replace(/\s+/g, "") };
 }
 
+/* put the styled email on the clipboard (HTML + plain text). Outlook / Gmail paste it with all the colours and boxes;
+   WhatsApp and other plain-text apps get the plain text. Returns false if the browser won't allow it. */
+async function copyStyled(html, text) {
+  try {
+    if (!window.ClipboardItem || !navigator.clipboard?.write) throw 0;
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+    return true;
+  } catch {
+    try {   // older browsers: copy a rendered copy of the email
+      const d = document.createElement("div"); d.innerHTML = html; d.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.append(d); const r = document.createRange(); r.selectNodeContents(d);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); const ok = document.execCommand("copy"); sel.removeAllRanges(); d.remove();
+      return ok;
+    } catch { return false; }
+  }
+}
+/* the member page: the same styled reminder as the Members → Reminders screen */
+function profileReminder(m) {
+  const a = acct(m), years = m.years.filter(y => y.due > 0).map(y => ({ label: yLabel(y), fee: y.fee, paid: y.paid, due: y.due }));
+  return memberMailFor({ m, years, invoices: [], total: a.total }, "fees");
+}
+
 async function deliverMemberEmail(msg, mode) {
   if (mode === "auto") {
     const r = await fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: msg.to, cc: msg.cc, subject: msg.subject, text: msg.text, html: msg.html, attachments: [] }) });
@@ -38,7 +60,9 @@ async function deliverMemberEmail(msg, mode) {
     return j.mode || "auto";
   }
   if (mode === "mailto") {
-    const q = new URLSearchParams({ subject: msg.subject, body: msg.text.slice(0, 1800) + (msg.text.length > 1800 ? "…" : "") });
+    // an email link can only carry plain text — so the styled reminder goes on the clipboard, and you paste it in (Ctrl+V)
+    const styled = await copyStyled(msg.html, msg.text);
+    const q = new URLSearchParams({ subject: msg.subject, body: styled ? "" : msg.text.slice(0, 1800) + (msg.text.length > 1800 ? "…" : "") });
     if (msg.cc) q.set("cc", msg.cc);
     location.href = `mailto:${encodeURIComponent(msg.to)}?${q.toString().replace(/\+/g, "%20")}`;
     return "mailto";
@@ -91,7 +115,7 @@ async function openMemberReminders(opts = {}) {
         <div class="seg" id="mSrc"><button data-s="xero" class="${source === "xero" ? "on" : ""}" ${DB.xero ? "" : "disabled"}>Xero invoices${DB.xero ? "" : " · not synced"}</button><button data-s="fees" class="${source === "fees" ? "on" : ""}">Membership fee report</button></div>
         <small class="k" style="margin:12px 0 6px">How to send</small>
         <div class="seg" id="mMode">${Object.entries(SEND_MODES).map(([k, [t]]) => `<button data-m="${k}" class="${k === mode() ? "on" : ""}" ${k === "auto" && !canAuto() ? "disabled" : ""}>${t}${k === "auto" && !canAuto() ? " · not set up" : ""}</button>`).join("")}</div>
-        <div class="muted" style="font-size:13px;margin-top:6px">${mode() === "outlook" ? "Makes a ready reminder for each member. Outlook opens it — check it and press Send." : mode() === "mailto" ? "Opens your email app with the reminder written in. Press Send there." : "Sends straight away from the Microsoft 365 mailbox."}</div></div>
+        <div class="muted" style="font-size:13px;margin-top:6px">${mode() === "outlook" ? "Makes a ready reminder for each member. Outlook opens it — check it and press Send." : mode() === "mailto" ? "Opens your email app and copies the styled reminder — click in the message, press Ctrl+V, then Send. Nothing downloads." : "Sends straight away from the Microsoft 365 mailbox."}</div></div>
       <details class="mprev msgbox"><summary>Message wording &amp; payment details</summary>
         <div class="card form" style="margin-top:8px">
           <div class="field stack"><label>Subject</label><input class="inp" data-t="subject" value="${esc(T.subject)}"></div>
@@ -148,7 +172,7 @@ async function openMemberReminders(opts = {}) {
     try {
       const how = await deliverMemberEmail(msg, mode());
       DB.memberReminders[d.m.no] = { at: Date.now(), mode: how === "outlook" || how === "mailto" ? how : "auto", amount: d.total, source };
-      if (single) toast(how === "outlook" ? `Outlook reminder for ${d.m.name} downloaded — open it and press Send` : how === "mailto" ? `Email app opened for ${d.m.name}` : `Reminder sent to ${d.m.name}`);
+      if (single) toast(how === "outlook" ? `Outlook reminder for ${d.m.name} downloaded — open it and press Send` : how === "mailto" ? `Email opened for ${d.m.name} — the styled reminder is copied: click in the message and press Ctrl+V` : `Reminder sent to ${d.m.name}`);
     } catch (err) { ok = false; toast("Failed: " + err.message); }
     busyIds.delete(d.m.no); save();
     if (single && $("#sheet").dataset.mode === "memmail") redraw();
