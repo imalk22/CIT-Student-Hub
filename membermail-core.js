@@ -14,8 +14,9 @@
     subject: "Membership subscription – outstanding balance ({no})",
     message: "This is a kind reminder that the membership subscription below is still outstanding on your {type} membership. We would be grateful if you could settle the balance at your earliest convenience.",
     paid: "If you have already made this payment, please reply to this email with the payment date and a copy of the slip, so we can update our records.",
-    online: "citsl.lk/payment",
-    bank: "Commercial Bank, Dehiwala Branch",
+    online: "https://citsl.lk/payment",
+    bank: "Commercial Bank",
+    branch: "Dehiwala",
     account: "1580006485",
     accountName: "Chartered Institute of Taxation of Sri Lanka",
     signoff: "Thank you,",
@@ -33,91 +34,138 @@
       ? data.invoices.map(i => ({ a: i.number || "Invoice", b: [i.reference, i.lines?.[0]].filter(Boolean).join(" · "), c: i.dueDate ? day(i.dueDate) : day(i.date), d: i.due, late: i.dueDate && i.dueDate < new Date().toISOString().slice(0, 10) }))
       : data.years.map(y => ({ a: y.label, b: y.fee ? `Fee ${rs(y.fee)}${y.paid ? ` · paid ${rs(y.paid)}` : ""}` : "", c: "", d: y.due }));
 
+    // payment details (older saved settings had "Commercial Bank, Dehiwala Branch" in one box)
+    let bank = T(P.bank), branch = T(P.branch);
+    if (!branch && /,/.test(bank)) { const i = bank.lastIndexOf(","); branch = bank.slice(i + 1).replace(/\s*branch\s*$/i, "").trim(); bank = bank.slice(0, i).trim(); }
+    const payUrl = /^https?:\/\//i.test(T(P.online)) ? T(P.online) : "https://" + T(P.online);
+
     // plain text
     const text = [dear, "", msg, "", `Membership No: ${v.no}`, `Member type:   ${v.type}`, `Statement date: ${v.date}`, "",
       data.source === "xero" ? "OUTSTANDING INVOICES" : "OUTSTANDING MEMBERSHIP YEARS",
       ...lines.map(l => `  ${l.a}${l.b ? " — " + l.b : ""}${l.c ? " — due " + l.c : ""}: ${rs(l.d)}`), "",
-      `TOTAL OUTSTANDING: ${rs(data.total)}`, "", "HOW TO PAY",
-      `  1. Online: ${P.online}`, `  2. Bank: ${P.bank} — A/C ${P.account} — ${P.accountName}`, `     Please write your membership number (${v.no}) as the reference.`, "",
+      `TOTAL OUTSTANDING: ${rs(data.total)}`, "", "PAYMENT OPTIONS", "",
+      "1. Online Payment", `   🔗 ${payUrl}`, "",
+      "2. Bank Transfer / Direct Deposit", `   Bank: ${bank}`, `   Account Name: ${P.accountName}`, `   Account No.: ${P.account}`, `   Branch: ${branch}`, "",
+      `Please use your membership number (${v.no}) as the payment reference.`, "",
       paidLine, "", P.signoff, P.signName, P.signOrg].join("\n");
 
-    // HTML
-    const F = "font-family:Arial,Helvetica,sans-serif;", BLUE = "#0b4aa2", INK = "#1f2937", MUTED = "#6b7280", LINE = "#e5e7eb";
-    const head = data.source === "xero"
-      ? `<td style="${F}padding:10px 14px;font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold;background-color:#f3f6fb;border-bottom:1px solid ${LINE}">INVOICE</td><td style="${F}padding:10px 14px;font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold;background-color:#f3f6fb;border-bottom:1px solid ${LINE}">DUE DATE</td>`
-      : `<td style="${F}padding:10px 14px;font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold;background-color:#f3f6fb;border-bottom:1px solid ${LINE}" colspan="2">MEMBERSHIP YEAR</td>`;
-    const rowsHtml = lines.map((l, i) => { const bg = i % 2 ? "#fafbfd" : "#ffffff";
-      return data.source === "xero"
-        ? `<tr><td style="${F}padding:11px 14px;border-bottom:1px solid ${LINE};background-color:${bg}"><div style="${F}font-size:14px;font-weight:bold;color:${INK}">${esc(l.a)}</div>${l.b ? `<div style="${F}font-size:12px;color:${MUTED};margin-top:2px">${esc(l.b)}</div>` : ""}</td>
-            <td style="${F}padding:11px 14px;border-bottom:1px solid ${LINE};background-color:${bg};font-size:13px;color:${l.late ? "#c5221f" : INK};white-space:nowrap">${esc(l.c)}${l.late ? `<div style="${F}font-size:11px;font-weight:bold;color:#c5221f">OVERDUE</div>` : ""}</td>
-            <td style="${F}padding:11px 14px;border-bottom:1px solid ${LINE};background-color:${bg};font-size:14px;font-weight:bold;color:${INK};white-space:nowrap" align="right">${esc(rs(l.d))}</td></tr>`
-        : `<tr><td colspan="2" style="${F}padding:11px 14px;border-bottom:1px solid ${LINE};background-color:${bg}"><div style="${F}font-size:14px;font-weight:bold;color:${INK}">${esc(l.a)}</div>${l.b ? `<div style="${F}font-size:12px;color:${MUTED};margin-top:2px">${esc(l.b)}</div>` : ""}</td>
-            <td style="${F}padding:11px 14px;border-bottom:1px solid ${LINE};background-color:${bg};font-size:14px;font-weight:bold;color:${INK};white-space:nowrap" align="right">${esc(rs(l.d))}</td></tr>`; }).join("");
-    const box = (label, val) => `<td style="background-color:#f5f7fb;border-left:4px solid ${BLUE};padding:11px 12px" valign="top">
+    // HTML — tables + inline styles only, so it looks the same in Outlook, Gmail and on phones
+    const F = "font-family:Arial,Helvetica,sans-serif;", BLUE = "#0b4aa2", NAVY = "#08306b", GOLD = "#d4a537", INK = "#1f2937", MUTED = "#6b7280", LINE = "#e5e7eb";
+    const isX = data.source === "xero", nLate = lines.filter(l => l.late).length;
+    const th = (t, al) => `<td style="${F}padding:10px 14px;font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold;background-color:#f3f6fb;border-bottom:1px solid ${LINE}"${al ? ` align="${al}"` : ""}>${t}</td>`;
+    const head = isX ? th("INVOICE") + th("DUE DATE") : `<td colspan="2" style="${F}padding:10px 14px;font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold;background-color:#f3f6fb;border-bottom:1px solid ${LINE}">MEMBERSHIP YEAR</td>`;
+    const rowsHtml = lines.map((l, i) => {
+      const bg = i % 2 ? "#fafbfd" : "#ffffff", td = `${F}padding:12px 14px;border-bottom:1px solid ${LINE};background-color:${bg};`;
+      const what = `<div style="${F}font-size:14px;font-weight:bold;color:${INK}">${esc(l.a)}</div>${l.b ? `<div style="${F}font-size:12px;color:${MUTED};margin-top:2px">${esc(l.b)}</div>` : ""}`;
+      const amt = `<td style="${td}font-size:14px;font-weight:bold;color:${INK};white-space:nowrap" align="right">${esc(rs(l.d))}</td>`;
+      return isX
+        ? `<tr><td style="${td}">${what}</td><td style="${td}font-size:13px;color:${l.late ? "#c5221f" : INK};white-space:nowrap">${esc(l.c)}${l.late ? `<div style="${F}font-size:10px;letter-spacing:1px;font-weight:bold;color:#c5221f;margin-top:2px">OVERDUE</div>` : ""}</td>${amt}</tr>`
+        : `<tr><td colspan="2" style="${td}">${what}</td>${amt}</tr>`;
+    }).join("");
+    const box = (label, val) => `<td width="50%" style="background-color:#f5f7fb;border-left:4px solid ${BLUE};padding:11px 12px" valign="top">
         <div style="${F}font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold">${label}</div>
         <div style="${F}font-size:15px;color:${INK};font-weight:bold;margin-top:4px">${esc(val)}</div></td>`;
+    const button = (href, label, bg) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" bgcolor="${bg}" style="background-color:${bg};border-radius:8px"><a href="${esc(href)}" target="_blank" style="${F}display:inline-block;padding:12px 26px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px">${label}</a></td></tr></table>`;
+    const kv = (k, val, big) => `<tr><td style="${F}padding:9px 0;border-bottom:1px solid #e3e9f3;font-size:13px;color:${MUTED};white-space:nowrap" width="120" valign="top">${k}</td>
+        <td style="${F}padding:9px 0;border-bottom:1px solid #e3e9f3;font-size:${big ? 18 : 14}px;${big ? "letter-spacing:1.5px;" : ""}color:${big ? NAVY : INK};font-weight:bold">${esc(val)}</td></tr>`;
+    const optHead = (n, title, sub, col) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="34" valign="top"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="34" height="34" align="center" valign="middle" bgcolor="${col}" style="width:34px;height:34px;background-color:${col};border-radius:17px;${F}font-size:16px;line-height:34px;font-weight:bold;color:#ffffff">${n}</td></tr></table></td>
+        <td style="padding-left:12px" valign="top"><div style="${F}font-size:16px;line-height:20px;font-weight:bold;color:${INK}">${title}</div><div style="${F}font-size:12px;color:${MUTED};margin-top:2px">${sub}</div></td></tr></table>`;
+
     const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef2f7">
   <tr><td align="center" style="padding:20px 8px">
     <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid ${LINE};border-radius:12px">
 
-      <tr><td style="background-color:${BLUE};padding:24px 24px 20px;border-radius:11px 11px 0 0">
+      <!-- header -->
+      <tr><td bgcolor="${BLUE}" style="background-color:${BLUE};padding:26px 24px 22px;border-radius:11px 11px 0 0">
         <div style="${F}font-size:11px;letter-spacing:2px;color:#c7d7f5;font-weight:bold">CHARTERED INSTITUTE OF TAXATION OF SRI LANKA</div>
-        <div style="${F}font-size:24px;line-height:30px;color:#ffffff;font-weight:bold;margin-top:8px">Membership Subscription</div>
-        <div style="${F}font-size:14px;line-height:20px;color:#dbe6fb;margin-top:4px">Statement of outstanding fees · ${esc(v.date)}</div>
+        <div style="${F}font-size:26px;line-height:32px;color:#ffffff;font-weight:bold;margin-top:10px">Membership Subscription</div>
+        <div style="${F}font-size:14px;line-height:20px;color:#dbe6fb;margin-top:4px">Payment reminder · ${esc(v.date)}</div>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px"><tr>
+          <td bgcolor="${GOLD}" style="background-color:${GOLD};border-radius:20px;padding:6px 14px;${F}font-size:12px;font-weight:bold;letter-spacing:1px;color:${NAVY}">AMOUNT DUE&nbsp;&nbsp;${esc(rs(data.total))}</td>
+        </tr></table>
       </td></tr>
-      <tr><td style="background-color:#d4a537;height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
+      <tr><td style="background-color:${GOLD};height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
 
+      <!-- greeting + message -->
       <tr><td style="padding:24px 24px 6px">
         <div style="${F}font-size:16px;line-height:24px;color:${INK}">Dear <b>${esc((m.title ? m.title + " " : "") + m.name)}</b>,</div>
         <div style="${F}font-size:14px;line-height:22px;color:${INK};margin-top:12px">${esc(msg)}</div>
       </td></tr>
 
+      <!-- membership no / type -->
       <tr><td style="padding:16px 24px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-          ${box("MEMBERSHIP NO", v.no)}<td width="10" style="font-size:0">&nbsp;</td>${box("MEMBER TYPE", v.type)}
+          ${box("MEMBERSHIP NO", v.no)}<td width="12" style="font-size:0">&nbsp;</td>${box("MEMBER TYPE", v.type || "—")}
         </tr></table>
       </td></tr>
 
-      <tr><td style="padding:20px 24px 0">
-        <div style="${F}font-size:12px;letter-spacing:1.5px;color:${BLUE};font-weight:bold;margin-bottom:10px">${data.source === "xero" ? "OUTSTANDING INVOICES" : "OUTSTANDING MEMBERSHIP YEARS"}</div>
+      <!-- what is owed -->
+      <tr><td style="padding:22px 24px 0">
+        <div style="${F}font-size:12px;letter-spacing:1.5px;color:${BLUE};font-weight:bold;margin-bottom:10px">${isX ? "OUTSTANDING INVOICES" : "OUTSTANDING MEMBERSHIP YEARS"}${nLate ? ` <span style="color:#c5221f">· ${nLate} OVERDUE</span>` : ""}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${LINE};border-radius:8px;border-collapse:separate">
-          <tr>${head}<td style="${F}padding:10px 14px;font-size:11px;letter-spacing:1px;color:${MUTED};font-weight:bold;background-color:#f3f6fb;border-bottom:1px solid ${LINE}" align="right">AMOUNT DUE</td></tr>
+          <tr>${head}${th("AMOUNT DUE", "right")}</tr>
           ${rowsHtml}
         </table>
       </td></tr>
 
+      <!-- total -->
       <tr><td style="padding:18px 24px 4px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-          <tr><td align="center" style="background-color:#fef3e2;border:2px solid #b45309;border-radius:10px;padding:16px">
+          <tr><td align="center" bgcolor="#fef3e2" style="background-color:#fef3e2;border:2px solid #b45309;border-radius:12px;padding:18px 16px">
             <div style="${F}font-size:11px;letter-spacing:2px;color:#b45309;font-weight:bold">TOTAL OUTSTANDING</div>
-            <div style="${F}font-size:28px;line-height:34px;color:#b45309;font-weight:bold;margin-top:4px">${esc(rs(data.total))}</div>
+            <div style="${F}font-size:32px;line-height:38px;color:#b45309;font-weight:bold;margin-top:4px">${esc(rs(data.total))}</div>
+            <div style="padding-top:12px" align="center">${button(payUrl, "Pay online now &rarr;", "#b45309")}</div>
           </td></tr>
         </table>
       </td></tr>
 
-      <tr><td style="padding:22px 24px 0">
-        <div style="${F}font-size:12px;letter-spacing:1.5px;color:${BLUE};font-weight:bold;margin-bottom:10px">HOW TO PAY</div>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${LINE};border-radius:8px;border-collapse:separate">
-          <tr><td style="${F}padding:12px 14px;border-bottom:1px solid ${LINE};font-size:14px;color:${INK}" valign="top" width="34"><b style="color:${BLUE}">1</b></td>
-            <td style="${F}padding:12px 14px 12px 0;border-bottom:1px solid ${LINE};font-size:14px;line-height:21px;color:${INK}"><b>Online</b> — pay at <a href="https://${esc(P.online.replace(/^https?:\/\//, ""))}" style="color:${BLUE};font-weight:bold">${esc(P.online)}</a></td></tr>
-          <tr><td style="${F}padding:12px 14px;font-size:14px;color:${INK}" valign="top" width="34"><b style="color:${BLUE}">2</b></td>
-            <td style="${F}padding:12px 14px 12px 0;font-size:14px;line-height:21px;color:${INK}"><b>Bank deposit / transfer</b><br>
-              ${esc(P.bank)}<br>Account No: <b>${esc(P.account)}</b><br>Account name: ${esc(P.accountName)}<br>
-              <span style="color:${MUTED};font-size:13px">Please write your membership number <b style="color:${INK}">${esc(v.no)}</b> as the reference.</span></td></tr>
+      <!-- payment options -->
+      <tr><td style="padding:26px 24px 0">
+        <div style="${F}font-size:12px;letter-spacing:1.5px;color:${BLUE};font-weight:bold;margin-bottom:12px">PAYMENT OPTIONS</div>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #cfe0f7;border-radius:10px;border-collapse:separate">
+          <tr><td bgcolor="#f2f7fe" style="background-color:#f2f7fe;padding:16px;border-radius:10px">
+            ${optHead(1, "Online Payment", "Quick and secure — by card or online banking", BLUE)}
+            <div style="padding:12px 0 2px 46px">
+              <div style="${F}font-size:14px;line-height:20px;margin-bottom:12px">&#128279; <a href="${esc(payUrl)}" target="_blank" style="color:${BLUE};font-weight:bold;text-decoration:underline">${esc(payUrl)}</a></div>
+              ${button(payUrl, "Pay online", BLUE)}
+            </div>
+          </td></tr>
         </table>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="12" style="font-size:0;line-height:0">&nbsp;</td></tr></table>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #cfe0f7;border-radius:10px;border-collapse:separate">
+          <tr><td bgcolor="#f2f7fe" style="background-color:#f2f7fe;padding:16px;border-radius:10px">
+            ${optHead(2, "Bank Transfer / Direct Deposit", "At any branch, ATM/CDM or by online transfer", NAVY)}
+            <div style="padding:8px 0 0 46px">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                ${kv("Bank", bank)}${kv("Account Name", P.accountName)}${kv("Account No.", P.account, true)}${kv("Branch", branch)}
+              </table>
+            </div>
+          </td></tr>
+        </table>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>
+          <td bgcolor="#fff8e6" style="background-color:#fff8e6;border-left:4px solid ${GOLD};padding:11px 14px;${F}font-size:13px;line-height:20px;color:${INK}">
+            Please use your membership number <b>${esc(v.no)}</b> as the payment reference.</td></tr></table>
       </td></tr>
 
+      <!-- already paid -->
       <tr><td style="padding:20px 24px 0">
         <div style="${F}font-size:14px;line-height:22px;color:${INK}">${esc(paidLine)}</div>
       </td></tr>
 
+      <!-- sign-off -->
       <tr><td style="padding:20px 24px 26px">
         <div style="${F}font-size:14px;line-height:22px;color:${INK}">${esc(P.signoff)}</div>
         <div style="${F}font-size:15px;line-height:22px;color:${BLUE};font-weight:bold;margin-top:10px">${esc(P.signName)}</div>
         <div style="${F}font-size:13px;line-height:20px;color:${MUTED}">${esc(P.signOrg)}</div>
       </td></tr>
 
-      <tr><td style="background-color:#f5f7fb;border-top:1px solid ${LINE};padding:14px 24px;border-radius:0 0 11px 11px">
+      <tr><td bgcolor="#f5f7fb" style="background-color:#f5f7fb;border-top:1px solid ${LINE};padding:14px 24px;border-radius:0 0 11px 11px">
         <div style="${F}font-size:12px;line-height:18px;color:${MUTED}">Chartered Institute of Taxation of Sri Lanka · No. 484, Havelock Road, Colombo 06 · info@citsl.lk · 011 205 5201</div>
       </td></tr>
 

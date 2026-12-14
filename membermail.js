@@ -3,7 +3,12 @@
    Same sending options as the other emails: Open in Outlook (you press Send) / email app / send automatically. */
 "use strict";
 const MMAIL = window.MemberMail;
-const memTpl = () => ({ ...MMAIL.DEFAULT_TPL, ...(DB.settings?.memberTpl || {}) });
+const memTpl = () => {
+  const t = { ...(DB.settings?.memberTpl || {}) };
+  // older saved wording had bank and branch in one box ("Commercial Bank, Dehiwala Branch") — let the email split it
+  if (t.bank && /,/.test(t.bank) && !t.branch) t.branch = "";
+  return { ...MMAIL.DEFAULT_TPL, ...t };
+};
 const memEmails = m => [...new Set(String(m.email || "").split(/[;,/\s]+/).map(s => s.trim()).filter(isEmail))];
 
 function memberDues(source) {
@@ -93,7 +98,8 @@ async function openMemberReminders(opts = {}) {
           <div class="field stack"><label>Message</label><textarea rows="3" data-t="message">${esc(T.message)}</textarea></div>
           <div class="field stack"><label>Line after the payment details</label><textarea rows="2" data-t="paid">${esc(T.paid)}</textarea></div>
           <div class="field stack"><label>Pay online at</label><input class="inp" data-t="online" value="${esc(T.online)}"></div>
-          <div class="field stack"><label>Bank &amp; branch</label><input class="inp" data-t="bank" value="${esc(T.bank)}"></div>
+          <div class="field stack"><label>Bank</label><input class="inp" data-t="bank" value="${esc(T.bank)}"></div>
+          <div class="field stack"><label>Branch</label><input class="inp" data-t="branch" value="${esc(T.branch)}"></div>
           <div class="field stack"><label>Account number</label><input class="inp" data-t="account" value="${esc(T.account)}"></div>
           <div class="field stack"><label>Account name</label><input class="inp" data-t="accountName" value="${esc(T.accountName)}"></div>
           <div class="field stack"><label>Sign-off</label><input class="inp" data-t="signoff" value="${esc(T.signoff)}"></div>
